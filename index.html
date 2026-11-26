@@ -621,7 +621,7 @@
           <div class="field" style="min-width:220px;" id="evalProsesMS"></div>
           <div class="field"><label>&nbsp;</label><button id="evalProsesApplyBtn" class="secondary">Terapkan Filter Proses</button></div>
         </div>
-        <div style="display:grid;grid-template-columns:repeat(4,1fr);">
+        <div style="display:grid;grid-template-columns:repeat(5,1fr);">
           <div style="padding-right:20px;">
             <div style="font-weight:700;margin-bottom:10px;color:var(--text);">Sisa Penetapan</div>
             <div style="margin-bottom:10px;">
@@ -664,7 +664,7 @@
             </div>
             <div id="evalChartEff"></div>
           </div>
-          <div style="padding-left:20px;border-left:1px solid var(--border);">
+          <div style="padding:0 20px;border-left:1px solid var(--border);">
             <div style="font-weight:700;margin-bottom:10px;color:var(--text);">Absensi</div>
             <div style="margin-bottom:10px;">
               <label style="display:block;margin-bottom:5px;"><input type="checkbox" class="eval-filter eval-filter-absensi" value="URGENT" checked> 🔴 Urgent</label>
@@ -677,6 +677,20 @@
               🟢 % Absensi &lt; 3%
             </div>
             <div id="evalChartAbsensi"></div>
+          </div>
+          <div style="padding-left:20px;border-left:1px solid var(--border);">
+            <div style="font-weight:700;margin-bottom:10px;color:var(--text);">Repair</div>
+            <div style="margin-bottom:10px;">
+              <label style="display:block;margin-bottom:5px;"><input type="checkbox" class="eval-filter eval-filter-repair" value="URGENT" checked> 🔴 Urgent</label>
+              <label style="display:block;margin-bottom:5px;"><input type="checkbox" class="eval-filter eval-filter-repair" value="PRIORITAS" checked> 🟡 Prioritas</label>
+              <label style="display:block;"><input type="checkbox" class="eval-filter eval-filter-repair" value="AMAN" checked> 🟢 Aman</label>
+            </div>
+            <div class="hint" style="font-size:11px;line-height:1.6;margin-bottom:14px;">
+              🔴 % Repair ≥ 3%<br>
+              🟡 1% ≤ % Repair &lt; 3%<br>
+              🟢 % Repair &lt; 1%
+            </div>
+            <div id="evalChartRepair"></div>
           </div>
         </div>
       </div>
@@ -695,6 +709,7 @@
               <th>Level Skill</th><th>Status Skill</th>
               <th>EFF Terbaik</th><th>Status Efisiensi</th>
               <th>% Absensi (klik untuk detail)</th><th>Status Absensi</th>
+              <th>% Repair</th><th>Status Repair</th>
             </tr></thead>
             <tbody id="evalBagian2Body"></tbody>
           </table>
@@ -4013,6 +4028,14 @@ function statusEfisiensi(eff){
   if(eff<100) return 'PRIORITAS';
   return 'AMAN';
 }
+// Status Repair (% repair = repair / total output pada catatan terbaik): Urgent >= 3%, Prioritas >= 1%, Aman < 1%
+function statusRepair(pct){
+  if(pct===null || pct===undefined || isNaN(pct)) return null;
+  const p = Math.round(pct * 1e6) / 1e6;   // hindari selisih pecahan di batas 1% dan 3%
+  if(p>=3) return 'URGENT';
+  if(p>=1) return 'PRIORITAS';
+  return 'AMAN';
+}
 function statusAbsensi(pctTm){
   if(pctTm===null || pctTm===undefined || isNaN(pctTm)) return null;
   if(pctTm>=5) return 'URGENT';
@@ -4062,7 +4085,8 @@ function pickBestPerOperator_(rows){
     if(better){
       map.set(noAbsen, {
         noAbsen, nama: r['NAMA']||'', line: r['LINE']||'', style: r['STYLE']||'', proses: r['PROSES']||'',
-        rata: r['RATA-RATA'], eff, levelSkill, tanggal: r['TANGGAL']
+        rata: r['RATA-RATA'], eff, levelSkill, tanggal: r['TANGGAL'],
+        repair: (r['REPAIR'] === undefined ? null : r['REPAIR']), total: r['TOTAL']
       });
     }
   });
@@ -4146,6 +4170,8 @@ function renderEvaluasiAll(){
     const attendance = evalAttendanceByNip ? evalAttendanceByNip.get(op['NIP']) : null;
     const latestQuarter = attendance && attendance.quarters && attendance.quarters[0] ? attendance.quarters[0] : null;
     const pctTm = latestQuarter ? latestQuarter.pctAbsen : null;
+    // % Repair pada hari catatan terbaik yang tampil di baris ini (null = belum ada data repair atau total output 0)
+    const pctRepair = perf ? repairPct(perf.repair, perf.total) : null;
     return {
       noAbsen: op['NIP'], nama: op['NAMA']||'', line: perf ? perf.line : '',
       style: perf ? perf.style : '', proses: perf ? perf.proses : '',
@@ -4159,6 +4185,8 @@ function renderEvaluasiAll(){
       statusSkill: statusLevelSkill(levelSkillVal),
       statusEff: statusEfisiensi(effVal),
       statusAbsensi: statusAbsensi(pctTm),
+      pctRepair, repairCount: perf ? perf.repair : null, repairTotal: perf ? perf.total : null,
+      statusRepair: statusRepair(pctRepair),
       isTetap: String(op['STATUS KONTRAK']||'').trim().toUpperCase() === 'TETAP'
     };
   }).filter(r=> r.eff !== null); // cuma operator yang punya histori performa 3 bulan terakhir
@@ -4174,7 +4202,8 @@ function getEvalActiveFilters(){
     penetapan: getChecked('eval-filter-penetapan'),
     skill: getChecked('eval-filter-skill'),
     eff: getChecked('eval-filter-eff'),
-    absensi: getChecked('eval-filter-absensi')
+    absensi: getChecked('eval-filter-absensi'),
+    repair: getChecked('eval-filter-repair')
   };
 }
 
@@ -4188,6 +4217,8 @@ function renderEvaluasiBagian2And3(){
     // Operator tanpa data absensi (status null) tetap tampil selama ketiga
     // centang Absensi masih lengkap (artinya filter ini belum menyaring apa pun).
     if(filters.absensi.length < 3 && !filters.absensi.includes(r.statusAbsensi)) return false;
+    // Sama seperti Absensi: operator tanpa data repair tetap tampil selama ketiga centang Repair masih lengkap
+    if(filters.repair.length < 3 && !filters.repair.includes(r.statusRepair)) return false;
     return true;
   });
 
@@ -4237,8 +4268,10 @@ function renderEvaluasiBagian2And3(){
       <td data-label="Status Efisiensi">${statusBadgeHtml(r.statusEff)}</td>
       <td data-label="% Absensi">${r.pctTm===null ? (attLoading ? loadingHtml : '-') : `<span class="eff-pill ${statusEffClass(r.statusAbsensi)} absensi-detail-trigger" style="cursor:pointer;" data-nip="${r.noAbsen}" title="Klik untuk lihat rincian 4 kuartal">${r.pctTm.toFixed(1)}% 🔍</span>`}</td>
       <td data-label="Status Absensi">${r.statusAbsensi===null && attLoading ? loadingHtml : statusBadgeHtml(r.statusAbsensi)}</td>
+      <td data-label="% Repair" title="${rdEsc(repairTip(r.repairCount, r.repairTotal, r.pctRepair))}">${r.pctRepair===null ? '-' : `<span class="eff-pill ${statusEffClass(r.statusRepair)}">${r.pctRepair.toFixed(2)}%</span>`}</td>
+      <td data-label="Status Repair">${statusBadgeHtml(r.statusRepair)}</td>
     </tr>
-  `).join('') : `<tr><td colspan="15" style="text-align:center;color:var(--text-dim);padding:16px;">Tidak ada operator yang cocok dengan filter ini.</td></tr>`;
+  `).join('') : `<tr><td colspan="17" style="text-align:center;color:var(--text-dim);padding:16px;">Tidak ada operator yang cocok dengan filter ini.</td></tr>`;
 
   tbody.querySelectorAll('.absensi-detail-trigger').forEach(el=>{
     el.addEventListener('click', ()=> openAttendanceDetailModal(el.getAttribute('data-nip')));
@@ -4248,6 +4281,7 @@ function renderEvaluasiBagian2And3(){
   renderEvalStatusChart('evalChartSkill', rows, 'statusSkill');
   renderEvalStatusChart('evalChartEff', rows, 'statusEff');
   renderEvalStatusChart('evalChartAbsensi', rows, 'statusAbsensi');
+  renderEvalStatusChart('evalChartRepair', rows, 'statusRepair');
   if(attLoading) document.getElementById('evalChartAbsensi').innerHTML = '<div class="hint">⏳ Memuat data absensi...</div>';
 
   renderEvaluasiWeekSection(rows);
