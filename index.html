@@ -504,7 +504,7 @@
           <table class="data-table" id="histTable">
             <thead><tr>
               <th>Tanggal</th><th>No. Absen</th><th>Nama</th><th>Line</th><th>Style</th><th>Proses</th>
-              <th>Rata-rata</th><th>Capacity 100%</th><th>EFF</th><th>Kategori</th><th>Level Skill</th><th id="histThPic" style="display:none;">PIC</th>
+              <th>Rata-rata</th><th>Capacity 100%</th><th>EFF</th><th>Kategori</th><th>Level Skill</th><th id="histThRepair" style="display:none;">% Repair</th><th id="histThPic" style="display:none;">PIC</th>
             </tr></thead>
             <tbody id="histBody"></tbody>
           </table>
@@ -3225,6 +3225,9 @@ async function renderHistTabResults(){
   // Kolom PIC (trainer SKILL UP) hanya tampil kalau hasil memuat minimal satu PIC
   const hasPic = rows.some(r=> r['PIC']);
   document.getElementById('histThPic').style.display = hasPic ? '' : 'none';
+  // Kolom % Repair muncul kalau ada baris yang tanggalnya sudah punya data repair
+  const hasRepair = rows.some(r=> r['REPAIR'] !== undefined && r['REPAIR'] !== null);
+  document.getElementById('histThRepair').style.display = hasRepair ? '' : 'none';
 
   if(rows.length===0){
     tbody.innerHTML = `<tr><td colspan="11" style="text-align:center;color:var(--text-dim);padding:16px;">Tidak ada data yang cocok dengan filter ini.</td></tr>`;
@@ -3283,6 +3286,7 @@ async function renderHistTabResults(){
         <td data-label="EFF">${isNaN(eff) ? '-' : `<span class="eff-pill ${effClass(eff)}">${eff.toFixed(1)}%</span>`}</td>
         <td data-label="Kategori">${kat==='-' ? '-' : `<span class="eff-pill ${effClass(eff)}">${kat}</span>`}</td>
         <td data-label="Level Skill">${r['LEVEL SKILL'] || '-'}</td>
+        ${hasRepair ? histRepairCell(r) : ''}
         ${hasPic ? `<td data-label="PIC">${rdEsc(r['PIC'] || '')}</td>` : ''}
       </tr>
     `;
@@ -3292,6 +3296,25 @@ async function renderHistTabResults(){
   histTrendRefresh();
 }
 document.getElementById('histShowBtn').addEventListener('click', renderHistTabResults);
+
+/* ---------- % Repair = jumlah repair / total output (satu desimal) ---------- */
+// null kalau repair belum ada datanya atau total output 0 (tampil "-")
+function repairPct(repair, total){
+  if(repair === '' || repair == null) return null;
+  const r = Number(repair), t = Number(total);
+  if(!isFinite(r) || !isFinite(t) || t <= 0) return null;
+  return r / t * 100;
+}
+function repairTip(repair, total, pct){
+  if(repair === '' || repair == null) return 'Belum ada data repair untuk tanggal ini';
+  if(pct === null) return `${repair} repair; total output 0`;
+  return `${repair} repair dari ${total} output`;
+}
+function histRepairCell(r){
+  const has = r['REPAIR'] !== undefined && r['REPAIR'] !== null;
+  const pct = has ? repairPct(r['REPAIR'], r['TOTAL']) : null;
+  return `<td data-label="% Repair" title="${rdEsc(repairTip(has ? r['REPAIR'] : null, r['TOTAL'], pct))}">${pct === null ? '-' : pct.toFixed(1) + '%'}</td>`;
+}
 
 /* ---------- Histori Kapasitas: Tren Harian (kapasitas dan efisiensi per hari) ---------- */
 const HT_MAX_OPS = 8;
@@ -3405,7 +3428,9 @@ function htScanSeries(rows){
     let s = map.get(id);
     if(!s){ s = { id, nip, nama: String(r['NAMA'] || '').trim(), proses, pkey: htPKey(proses), points: new Map() }; map.set(id, s); }
     let cap = null; try{ cap = htNum(lookupSmv(r['STYLE'], r['PROSES'])); }catch(e){}
-    const cand = { date, eff, rata, style: String(r['STYLE'] || '').trim(), line: String(r['LINE'] || '').trim(), cap };
+    const rep = (r['REPAIR'] === undefined || r['REPAIR'] === null) ? null : htNum(r['REPAIR']);
+    const tot = htNum(r['TOTAL']);
+    const cand = { date, eff, rata, style: String(r['STYLE'] || '').trim(), line: String(r['LINE'] || '').trim(), cap, repair: rep, total: tot, rpct: repairPct(rep, tot) };
     const cur = s.points.get(date);
     if(!cur || (cand.eff !== null && (cur.eff === null || cand.eff > cur.eff))) s.points.set(date, cand);
   });
@@ -3424,7 +3449,8 @@ function htBuildSeries(rows){
   all.sort((a,b)=> a.nama.localeCompare(b.nama, 'id') || a.proses.localeCompare(b.proses, 'id'));
   all.forEach((s,i)=>{ s.color = HT_COLORS[i]; });
   const dates = [...new Set(all.flatMap(s=> [...s.points.keys()]))].sort();
-  return { series: all, dates, hidden: total - all.length, opts, key, single: !!key };
+  const hasRepair = all.some(s=> [...s.points.values()].some(p=> p.rpct !== null));
+  return { series: all, dates, hidden: total - all.length, opts, key, single: !!key, hasRepair };
 }
 // Nama garis: kalau hanya satu proses yang digambar, cukup nama operator
 function htSeriesLabel(s, data){ return data && data.single ? s.nama : `${s.nama} · ${s.proses || '(tanpa proses)'}`; }
@@ -3456,20 +3482,21 @@ function htChartSvg(kind, data){
   const padL = 60, padR = 66, padT = 30, padB = 46;
   const slot = Math.max(68, Math.ceil((980 - padL - padR) / n));
   const W = padL + padR + slot * n, H = 400;
-  const val = p => kind === 'eff' ? p.eff : p.rata;
+  const val = p => kind === 'eff' ? p.eff : (kind === 'rep' ? p.rpct : p.rata);
   // Acuan kapasitas 100%: semua garis kalau 3 atau kurang; selain itu hanya garis yang difokuskan
   const refSeries = kind === 'kap' ? (focus ? series.filter(s=> s.id === focus) : (series.length <= 3 ? series : [])) : [];
   let vmax = kind === 'eff' ? 100 : 0;
   series.forEach(s=> s.points.forEach(p=>{ const v = val(p); if(v !== null && v > vmax) vmax = v; }));
   refSeries.forEach(s=> s.points.forEach(p=>{ if(p.cap && p.cap > vmax) vmax = p.cap; }));
   if(vmax <= 0) vmax = 1;
+  if(kind === 'rep' && vmax < 5) vmax = 5;   // grafik repair minimal sampai 5% supaya nilai kecil tidak menempel di dasar
   const step = htNiceStep(vmax * 1.15 / 5);
   const top = step * Math.ceil(vmax * 1.1 / step);
   const x = i => padL + slot * (i + 0.5);
   const y = v => padT + (H - padT - padB) * (1 - v / top);
   let svg = `<svg class="ht-svg" viewBox="0 0 ${W} ${H}" style="width:100%;min-width:${W}px;height:auto;" role="img" aria-label="${kind === 'eff' ? 'Tren efisiensi per hari' : 'Tren kapasitas per hari'}">`;
   for(let t = 0; t <= top + 1e-9; t += step){
-    svg += `<line class="ht-grid" x1="${padL}" x2="${W - padR}" y1="${y(t).toFixed(1)}" y2="${y(t).toFixed(1)}"></line><text class="ht-axis" x="${padL - 6}" y="${(y(t) + 4).toFixed(1)}" text-anchor="end">${htFmt(t)}${kind === 'eff' ? '%' : ''}</text>`;
+    svg += `<line class="ht-grid" x1="${padL}" x2="${W - padR}" y1="${y(t).toFixed(1)}" y2="${y(t).toFixed(1)}"></line><text class="ht-axis" x="${padL - 6}" y="${(y(t) + 4).toFixed(1)}" text-anchor="end">${htFmt(t)}${kind === 'kap' ? '' : '%'}</text>`;
   }
   dates.forEach((d,i)=>{ svg += `<text class="ht-axis" x="${x(i).toFixed(1)}" y="${H - padB + 20}" text-anchor="middle">${htDay(d)}</text>`; });
   if(kind === 'eff'){
@@ -3524,7 +3551,7 @@ function htChartSvg(kind, data){
     });
     segs.forEach(sg=> sg.forEach(q=>{
       const p = q.p;
-      const tip = `${s.nama} · ${s.proses || '(tanpa proses)'}\n${p.date}\nStyle: ${p.style || '-'} · Line: ${p.line || '-'}\nKapasitas: ${p.rata !== null ? htFmt(p.rata) : '-'}${p.cap ? ` (acuan 100%: ${htFmt(p.cap)})` : ''}\nEFF: ${p.eff !== null ? p.eff.toFixed(1) + '%' : '-'}`;
+      const tip = `${s.nama} · ${s.proses || '(tanpa proses)'}\n${p.date}\nStyle: ${p.style || '-'} · Line: ${p.line || '-'}\nKapasitas: ${p.rata !== null ? htFmt(p.rata) : '-'}${p.cap ? ` (acuan 100%: ${htFmt(p.cap)})` : ''}\nEFF: ${p.eff !== null ? p.eff.toFixed(1) + '%' : '-'}${p.rpct !== null ? `\nRepair: ${p.rpct.toFixed(1)}% (${htFmt(p.repair)} dari ${htFmt(p.total)} output)` : ''}`;
       svg += `<circle class="ht-dot" data-sid="${rdEsc(s.id)}" cx="${x(q.i).toFixed(1)}" cy="${y(q.v).toFixed(1)}" r="${focus === s.id ? 5.8 : 4.6}" fill="${s.color}" opacity="${dim ? 0.25 : 1}"><title>${rdEsc(tip)}</title></circle>`;
     }));
   });
@@ -3539,7 +3566,7 @@ function htChartSvg(kind, data){
     items.sort((a,b)=> a.y0 - b.y0);
     const ys = htSpread(items.map(it=> it.y0), padT - 6, H - padB - 6, 12);
     items.forEach((it,k)=>{
-      svg += `<text class="ht-lbl" data-sid="${rdEsc(it.s.id)}" x="${x(i).toFixed(1)}" y="${ys[k].toFixed(1)}" text-anchor="middle" fill="${it.s.color}">${kind === 'eff' ? it.v.toFixed(1) + '%' : htFmt(it.v)}</text>`;
+      svg += `<text class="ht-lbl" data-sid="${rdEsc(it.s.id)}" x="${x(i).toFixed(1)}" y="${ys[k].toFixed(1)}" text-anchor="middle" fill="${it.s.color}">${kind === 'kap' ? htFmt(it.v) : it.v.toFixed(1) + '%'}</text>`;
     });
   });
   return svg + '</svg>';
@@ -3562,15 +3589,18 @@ function htStats(s){
     const d = mean(effs.slice(-h)) - mean(effs.slice(0, h));
     trend = d >= 3 ? '↑ naik' : (d <= -3 ? '↓ turun' : '→ stabil');
   }
-  return { hari: pts.length, kap: mean(rat), effAvg: mean(effs), effMax: effs.length ? Math.max(...effs) : null, effMin: effs.length ? Math.min(...effs) : null,
+  const repPts = pts.filter(p=> p.rpct !== null);
+  const repTot = repPts.reduce((a,p)=> a + p.total, 0);
+  const rep = repTot > 0 ? repPts.reduce((a,p)=> a + p.repair, 0) / repTot * 100 : null;   // gabungan: jumlah repair / jumlah output
+  return { hari: pts.length, rep, kap: mean(rat), effAvg: mean(effs), effMax: effs.length ? Math.max(...effs) : null, effMin: effs.length ? Math.min(...effs) : null,
            cap: caps.length ? (caps.length === 1 ? htFmt(caps[0]) : htFmt(caps[0]) + ' - ' + htFmt(caps[caps.length - 1])) : '-', trend };
 }
 function htSummaryHtml(data){
   const pc = v => v === null ? '-' : v.toFixed(1) + '%';
-  return `<div class="ht-chart-title">Ringkasan per garis</div><div style="overflow-x:auto;"><table class="pf-table"><thead><tr><th>Garis</th><th style="text-align:center;">Hari</th><th style="text-align:right;">Kapasitas rata-rata</th><th style="text-align:right;">Acuan 100%</th><th style="text-align:right;">EFF rata-rata</th><th style="text-align:right;">EFF tertinggi</th><th style="text-align:right;">EFF terendah</th><th>Tren EFF</th></tr></thead><tbody>`
+  return `<div class="ht-chart-title">Ringkasan per garis</div><div style="overflow-x:auto;"><table class="pf-table"><thead><tr><th>Garis</th><th style="text-align:center;">Hari</th><th style="text-align:right;">Kapasitas rata-rata</th><th style="text-align:right;">Acuan 100%</th><th style="text-align:right;">EFF rata-rata</th><th style="text-align:right;">EFF tertinggi</th><th style="text-align:right;">EFF terendah</th>${data.hasRepair ? '<th style="text-align:right;">% Repair</th>' : ''}<th>Tren EFF</th></tr></thead><tbody>`
     + data.series.map(s=>{
       const st = htStats(s);
-      return `<tr><td><span class="ht-sw" style="background:${s.color}"></span> ${rdEsc(htSeriesLabel(s, data))}</td><td style="text-align:center;">${st.hari}</td><td style="text-align:right;">${st.kap === null ? '-' : htFmt(st.kap)}</td><td style="text-align:right;">${st.cap}</td><td style="text-align:right;">${pc(st.effAvg)}</td><td style="text-align:right;">${pc(st.effMax)}</td><td style="text-align:right;">${pc(st.effMin)}</td><td>${st.trend}</td></tr>`;
+      return `<tr><td><span class="ht-sw" style="background:${s.color}"></span> ${rdEsc(htSeriesLabel(s, data))}</td><td style="text-align:center;">${st.hari}</td><td style="text-align:right;">${st.kap === null ? '-' : htFmt(st.kap)}</td><td style="text-align:right;">${st.cap}</td><td style="text-align:right;">${pc(st.effAvg)}</td><td style="text-align:right;">${pc(st.effMax)}</td><td style="text-align:right;">${pc(st.effMin)}</td>${data.hasRepair ? `<td style="text-align:right;">${pc(st.rep)}</td>` : ''}<td>${st.trend}</td></tr>`;
     }).join('') + '</tbody></table></div>';
 }
 
@@ -3606,6 +3636,7 @@ function htRenderCharts(){
     + htLegendHtml(data)
     + `<div class="ht-chart-title">Kapasitas per hari (rata-rata)${curP ? ' · ' + rdEsc(curP.label) : ''}</div>${kapHint}<div class="ht-scroll">${htChartSvg('kap', data)}</div>`
     + `<div class="ht-chart-title">Efisiensi per hari (%)${curP ? ' · ' + rdEsc(curP.label) : ''}</div><div class="ht-scroll">${htChartSvg('eff', data)}</div>`
+    + (data.hasRepair ? `<div class="ht-chart-title">Repair per hari (%)${curP ? ' · ' + rdEsc(curP.label) : ''}</div><div class="ht-scroll">${htChartSvg('rep', data)}</div>` : '')
     + htSummaryHtml(data);
 }
 // Operator yang bisa dicentang: semua operator hasil, atau (saat satu proses dipilih) hanya operator proses itu, urut hari data terbanyak
@@ -5903,6 +5934,14 @@ function perfChartSvg(entry, months){
 }
 
 /* --- blok per operator --- */
+// % Repair catatan terbaik: null kalau tanggalnya belum punya data repair atau total output 0
+function perfRepairPct(b){ return (b.repair === undefined || b.repair === null) ? null : repairPct(b.repair, b.total); }
+function perfRepairCell(b){
+  const pct = perfRepairPct(b);
+  const has = !(b.repair === undefined || b.repair === null);
+  return `<td style="text-align:right;" title="${rdEsc(repairTip(has ? b.repair : null, b.total, pct))}">${pct === null ? '-' : pct.toFixed(1) + '%'}</td>`;
+}
+function perfRepairCsv(b){ const p = perfRepairPct(b); return p === null ? '' : p.toFixed(1).replace('.', ','); }
 function perfBlockHtml(nip, isOpen){
   const entry = perfEntry(nip), months = perfData.months, current = perfData.currentMonth;
   const opRec = dataOpt.find(o=> String(o['NIP']).trim().toUpperCase() === String(nip).trim().toUpperCase());
@@ -5915,19 +5954,19 @@ function perfBlockHtml(nip, isOpen){
     const e = entry.months && entry.months[m];
     const label = rdEsc(perfMonthLabel(m, m === current));
     const b = e && e.best;
-    if(!b) return `<tr class="pf-empty"><td>${label}</td><td colspan="11">${rdEsc(perfNote(e, m, current))}</td></tr>`;
+    if(!b) return `<tr class="pf-empty"><td>${label}</td><td colspan="12">${rdEsc(perfNote(e, m, current))}</td></tr>`;
     const warn = e.anomalies ? ` <span title="${e.anomalies} catatan EFF di atas 150% diabaikan" style="color:var(--warn);">⚠</span>` : '';
     return `<tr><td>${label}</td><td>${rdEsc(b.nip)}</td><td>${rdEsc(b.nama)}</td><td>${rdEsc(b.line)}</td><td>${rdEsc(b.style)}</td><td>${rdEsc(b.proses)}</td>
       <td style="text-align:right;">${perfNum(b.smv)}</td><td style="text-align:right;">${perfNum(b.rata)}</td>
       <td><span class="eff-pill ${effClass(b.eff)}">${b.eff.toFixed(2)}%</span>${warn}</td>
-      <td style="text-align:center;">${b.level === '' || b.level == null ? '-' : rdEsc(b.level)}</td><td>${rdEsc(fmtDate(b.tanggal))}</td><td style="text-align:center;">${b.hari}</td></tr>`;
+      <td style="text-align:center;">${b.level === '' || b.level == null ? '-' : rdEsc(b.level)}</td><td>${rdEsc(fmtDate(b.tanggal))}</td><td style="text-align:center;">${b.hari}</td>${perfRepairCell(b)}</tr>`;
   }).join('');
   return `
     <details class="rd-line pl-line pf-block"${isOpen ? ' open' : ''}>
       <summary class="rd-line-head"><span class="rd-line-name">${rdEsc(nama || nip)}</span><span class="lh-chip">${rdEsc(nip)}</span>${chips}</summary>
       <div class="rd-line-body">
         <div class="pf-chart">${perfChartSvg(entry, months)}</div>
-        <div style="overflow-x:auto;"><table class="pf-table"><thead><tr><th>Bulan</th><th>NIK</th><th>Nama</th><th>Line</th><th>Style</th><th>Proses</th><th style="text-align:right;">Kapasitas 100%</th><th style="text-align:right;">Rata-rata</th><th>Efisiensi</th><th style="text-align:center;">Level Skill</th><th>Tanggal</th><th style="text-align:center;">Hari tercatat</th></tr></thead><tbody>${rows}</tbody></table></div>
+        <div style="overflow-x:auto;"><table class="pf-table"><thead><tr><th>Bulan</th><th>NIK</th><th>Nama</th><th>Line</th><th>Style</th><th>Proses</th><th style="text-align:right;">Kapasitas 100%</th><th style="text-align:right;">Rata-rata</th><th>Efisiensi</th><th style="text-align:center;">Level Skill</th><th>Tanggal</th><th style="text-align:center;">Hari tercatat</th><th style="text-align:right;">% Repair</th></tr></thead><tbody>${rows}</tbody></table></div>
       </div>
     </details>`;
 }
@@ -5951,7 +5990,7 @@ async function perfShow(){
     perfData = await queuedFetch(()=> gasGet('getOperatorMonthlyBest&nips=' + encodeURIComponent(nips.join(','))));
     perfNips = nips;
     renderPerf();
-    perfMsg('');
+    perfMsg(perfData && perfData.repairError ? 'Data repair tidak terbaca: ' + perfData.repairError : '');
   }catch(e){
     perfMsg('Gagal memuat: ' + (e.message || e) + '. Kalau pesannya "Unknown action", deploy ulang Code.gs.');
   }
@@ -5968,7 +6007,7 @@ function perfDec(v){
   return (Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/\.?0+$/, '')).replace('.', ',');
 }
 function perfBuildCsv(data, nips){
-  const lines = [['Bulan','NIK','Nama','Line','Style','Proses','Kapasitas 100%','Rata-rata','Efisiensi (%)','Level Skill','Tanggal','Hari tercatat','Catatan'].join(';')];
+  const lines = [['Bulan','NIK','Nama','Line','Style','Proses','Kapasitas 100%','Rata-rata','Efisiensi (%)','Level Skill','Tanggal','Hari tercatat','Repair (%)','Catatan'].join(';')];
   nips.forEach(nip=>{
     const entry = (data.operators && data.operators[nip]) || { nama: '', months: {} };
     const opRec = dataOpt.find(o=> String(o['NIP']).trim().toUpperCase() === String(nip).trim().toUpperCase());
@@ -5979,8 +6018,8 @@ function perfBuildCsv(data, nips){
       const b = e && e.best;
       const note = perfNote(e, m, data.currentMonth);
       const cells = b
-        ? [label, b.nip, b.nama, b.line, b.style, b.proses, perfDec(b.smv), perfDec(b.rata), perfDec(Number(b.eff).toFixed(2)), b.level === '' ? '' : b.level, b.tanggal, b.hari, note]
-        : [label, nip, nama, '', '', '', '', '', '', '', '', '', note];
+        ? [label, b.nip, b.nama, b.line, b.style, b.proses, perfDec(b.smv), perfDec(b.rata), perfDec(Number(b.eff).toFixed(2)), b.level === '' ? '' : b.level, b.tanggal, b.hari, perfRepairCsv(b), note]
+        : [label, nip, nama, '', '', '', '', '', '', '', '', '', '', note];
       lines.push(cells.map(perfCsvEscape).join(';'));
     });
   });
