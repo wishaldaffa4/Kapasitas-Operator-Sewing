@@ -858,7 +858,7 @@
           <div class="field"><label>&nbsp;</label><button id="perfPrintBtn" class="secondary">Cetak</button></div>
           <span class="hint" id="perfMsg" style="align-self:center;"></span>
         </div>
-        <div class="hint" style="margin-top:0;">Tiap bulan menampilkan satu catatan dengan EFF tertinggi; EFF di atas 150% diabaikan karena kemungkinan salah input. Kapasitas 100% diambil dari DATA LOOKER (standar saat catatan dibuat). Hari tercatat = jumlah hari operator menjalankan style dan proses yang sama pada bulan itu. Maksimal 30 operator sekali tampil. CSV memakai pemisah titik koma dan koma desimal (format Excel Indonesia).</div>
+        <div class="hint" style="margin-top:0;">Tiap bulan menampilkan satu catatan dengan EFF tertinggi; EFF di atas 150% diabaikan karena kemungkinan salah input. Kapasitas 100% diambil dari DATA LOOKER (standar saat catatan dibuat). Hari tercatat = jumlah hari operator menjalankan style dan proses yang sama pada bulan itu. Maksimal 30 operator sekali tampil. CSV memakai pemisah titik koma dan koma desimal (format Excel Indonesia); kolom Efisiensi dan Repair berupa desimal (0,985 = 98,5%) sehingga cukup diformat sebagai persen di Excel, dan kolom Warna Efisiensi berisi Hijau, Kuning, atau Merah.</div>
       </div>
     </div>
     <div id="perfArea"></div>
@@ -5975,7 +5975,7 @@ function perfRepairCell(b){
   const has = !(b.repair === undefined || b.repair === null);
   return `<td style="text-align:right;" title="${rdEsc(repairTip(has ? b.repair : null, b.total, pct))}">${pct === null ? '-' : pct.toFixed(1) + '%'}</td>`;
 }
-function perfRepairCsv(b){ const p = perfRepairPct(b); return p === null ? '' : p.toFixed(1).replace('.', ','); }
+function perfRepairCsv(b){ return perfPctDecimal(perfRepairPct(b)); }
 function perfBlockHtml(nip, isOpen){
   const entry = perfEntry(nip), months = perfData.months, current = perfData.currentMonth;
   const opRec = dataOpt.find(o=> String(o['NIP']).trim().toUpperCase() === String(nip).trim().toUpperCase());
@@ -6040,8 +6040,18 @@ function perfDec(v){
   const n = Number(v);
   return (Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/\.?0+$/, '')).replace('.', ',');
 }
+// Persen -> pecahan desimal dengan koma (98.5 -> "0,985"), supaya cukup diformat sebagai persen di Excel
+function perfPctDecimal(p){
+  if(p === null || p === undefined || !isFinite(Number(p))) return '';
+  return String(Math.round(Number(p) * 100) / 10000).replace('.', ',');
+}
+// Nama warna efisiensi, mengikuti effClass (>= 90 hijau, 80 sampai < 90 kuning, selebihnya merah)
+function perfEffColorName(eff){
+  const c = effClass(Number(eff));
+  return c === 'eff-good' ? 'Hijau' : (c === 'eff-warn' ? 'Kuning' : 'Merah');
+}
 function perfBuildCsv(data, nips){
-  const lines = [['Bulan','NIK','Nama','Line','Style','Proses','Kapasitas 100%','Rata-rata','Efisiensi (%)','Level Skill','Tanggal','Hari tercatat','Repair (%)','Catatan'].join(';')];
+  const lines = [['Bulan','NIK','Nama','Line','Style','Proses','Kapasitas 100%','Rata-rata','Efisiensi','Warna Efisiensi','Level Skill','Tanggal','Hari tercatat','Repair','Catatan'].join(';')];
   nips.forEach(nip=>{
     const entry = (data.operators && data.operators[nip]) || { nama: '', months: {} };
     const opRec = dataOpt.find(o=> String(o['NIP']).trim().toUpperCase() === String(nip).trim().toUpperCase());
@@ -6052,8 +6062,8 @@ function perfBuildCsv(data, nips){
       const b = e && e.best;
       const note = perfNote(e, m, data.currentMonth);
       const cells = b
-        ? [label, b.nip, b.nama, b.line, b.style, b.proses, perfDec(b.smv), perfDec(b.rata), perfDec(Number(b.eff).toFixed(2)), b.level === '' ? '' : b.level, b.tanggal, b.hari, perfRepairCsv(b), note]
-        : [label, nip, nama, '', '', '', '', '', '', '', '', '', '', note];
+        ? [label, b.nip, b.nama, b.line, b.style, b.proses, perfDec(b.smv), perfDec(b.rata), perfPctDecimal(b.eff), perfEffColorName(b.eff), b.level === '' ? '' : b.level, b.tanggal, b.hari, perfRepairCsv(b), note]
+        : [label, nip, nama, '', '', '', '', '', '', '', '', '', '', '', note];
       lines.push(cells.map(perfCsvEscape).join(';'));
     });
   });
