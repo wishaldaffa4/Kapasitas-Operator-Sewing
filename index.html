@@ -123,6 +123,11 @@
   .cs-table td{padding:4px 6px;border-bottom:1px solid var(--border);vertical-align:top;}
   .cs-note{font-size:11px;color:var(--text-dim);margin-top:6px;line-height:1.5;}
   select.k-pic{min-width:190px;font-size:12px;padding:4px 6px;}
+  .k-pic-toggle{display:flex;align-items:center;gap:6px;height:34px;font-size:12px;color:var(--text);}
+  .k-pic-toggle label{font-size:12px;color:var(--text);cursor:pointer;margin:0;}
+  /* Histori: baris yang dibina trainer (ada PIC) diberi garis aksen di kiri */
+  tr.hist-dibina > td:first-child{box-shadow:inset 3px 0 0 var(--accent);}
+  .pic-pill{display:inline-block;padding:1px 8px;border-radius:10px;background:rgba(77,159,255,.14);color:var(--accent);font-size:11px;white-space:nowrap;}
   /* ---------- Histori Kapasitas: Tren Harian ---------- */
   .ht-picker{margin:10px 0;}
   .ht-oplist{max-height:170px;overflow:auto;border:1px solid var(--border);border-radius:8px;padding:6px 8px;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:2px 12px;}
@@ -497,6 +502,7 @@
           <div class="field" style="min-width:180px;" id="histNamaMS"></div>
           <div class="field" style="min-width:180px;" id="histStyleMS"></div>
           <div class="field" style="min-width:180px;" id="histProsesMS"></div>
+          <div class="field" id="histPicField" style="min-width:200px;display:none;"><label>Pembinaan (PIC)</label><select id="histPicFilter" style="width:100%;"></select></div>
           <div class="field"><label>&nbsp;</label><button id="histShowBtn">Tampilkan</button></div>
         </div>
         <div class="hint" id="histMsg"></div>
@@ -709,7 +715,7 @@
               <th>Level Skill</th><th>Status Skill</th>
               <th>EFF Terbaik</th><th>Status Efisiensi</th>
               <th>% Absensi (klik untuk detail)</th><th>Status Absensi</th>
-              <th>% Repair</th><th>Status Repair</th>
+              <th>% Repair (kum. 3 bln)</th><th>Status Repair</th>
             </tr></thead>
             <tbody id="evalBagian2Body"></tbody>
           </table>
@@ -873,6 +879,7 @@
           <div class="field"><label>Line</label><select id="kapLine"></select></div>
           <div class="field" style="flex:1;min-width:200px;"><label>Cari</label><input type="text" id="kapSearch" placeholder="Cari nama / no. absen / proses" style="width:100%;"></div>
           <div class="field"><label>&nbsp;</label><button class="secondary" id="addAdhocBtn">+ Tambah operator</button></div>
+          <div class="field"><label>&nbsp;</label><div class="k-pic-toggle" id="kapPicToggleWrap"><input type="checkbox" id="kapPicToggle"><label for="kapPicToggle" id="kapPicToggleLbl">Catat pembinaan (PIC)</label></div></div>
           <div class="field"><label>&nbsp;</label><button class="danger" id="openKapDedupBtn" style="border:1px solid var(--bad);">Bersihkan duplikat</button></div>
           <div class="field"><label>&nbsp;</label><button class="danger" id="deleteSelectedKapBtn" style="border:1px solid var(--bad);">🗑 Hapus yang dipilih</button></div>
           <div class="field"><label>&nbsp;</label><button id="saveKapBtn">💾 Simpan &amp; cetak ke Sheets</button></div>
@@ -1667,29 +1674,37 @@ function applyCopyRange(){
 }
 
 /* ---------- Kapasitas tab ---------- */
-/* ---------- Input Kapasitas: PIC (trainer) untuk line SKILL UP ---------- */
+/* ---------- Input Kapasitas: PIC (trainer) ---------- */
+// SKILL UP: kolom PIC selalu ada. Line lain: PIC OPSIONAL (default kosong), diisi hanya pada operator yang sedang dibina trainer;
+// kolom muncul lewat centang "Catat pembinaan (PIC)" atau otomatis bila sudah ada baris yang terisi PIC (supaya tidak tersembunyi).
 function kapIsPicLine(line){
   return LINES_KAP_PIC.includes(String(line||'').replace(/\s+/g,' ').trim().toUpperCase());
 }
+function kapPicToggleOn(){ try{ return localStorage.getItem('kap_picToggle') === '1'; }catch(e){ return false; } }
+function kapPicToggleSet(on){ try{ localStorage.setItem('kap_picToggle', on ? '1' : '0'); }catch(e){} }
 function trainerLabel(t){ return `${t.NIP} - ${t.NAMA}`; }
 // Pilihan PIC. Nilai tersimpan (yang dicetak ke Kapasitas Harian) = "NIP - Nama". Kalau nilai yang sudah tersimpan tidak
 // ada lagi di daftar trainer, tetap ditampilkan supaya tidak hilang diam-diam.
-function kapPicOptionsHtml(current){
+function kapPicOptionsHtml(current, optional){
   const labels = dataTrainer.map(trainerLabel);
   const cur = String(current||'');
-  const opts = ['<option value="">- pilih PIC -</option>'];
+  const opts = [`<option value="">${optional ? '- tidak dibina -' : '- pilih PIC -'}</option>`];
   labels.forEach(l=> opts.push(`<option value="${rdEsc(l)}"${l===cur ? ' selected' : ''}>${rdEsc(l)}</option>`));
   if(cur && !labels.includes(cur)) opts.push(`<option value="${rdEsc(cur)}" selected>${rdEsc(cur)} (tidak ada di daftar trainer)</option>`);
   return opts.join('');
 }
-function kapRenderPicMsg(isPic){
+// mode: null (kolom disembunyikan), 'required' (SKILL UP), atau 'optional' (line lain)
+function kapRenderPicMsg(mode){
   const el = document.getElementById('kapPicMsg');
   if(!el) return;
-  if(!isPic){ el.style.display = 'none'; return; }
+  if(!mode){ el.style.display = 'none'; return; }
   el.style.display = '';
   if(!dataTrainer.length){
     el.textContent = 'Daftar trainer kosong' + (trainerError ? ` (${trainerError})` : '')
       + '. PIC dipilih dari DATA OPT dengan Section TRAINER SEWING: pastikan Code.gs sudah di-deploy ulang dan kolom SECTION berisi TRAINER SEWING, lalu ambil ulang data di tab Pengaturan.';
+  }else if(mode === 'optional'){
+    el.textContent = `PIC opsional: pilih trainer hanya pada baris operator yang dibina hari ini; "tidak dibina" (kosong) berarti tidak ada pembinaan. Tercetak ke kolom PIC di Kapasitas Harian sebagai "NIP - Nama" (${dataTrainer.length} trainer dari DATA OPT Section TRAINER SEWING).`
+      + (trainerError ? ` ⚠ Gagal memperbarui daftar trainer (${trainerError}); memakai daftar yang tersimpan.` : '');
   }else{
     el.textContent = `PIC dipilih dari DATA OPT Section TRAINER SEWING (${dataTrainer.length} trainer) dan dicetak ke kolom PIC di Kapasitas Harian sebagai "NIP - Nama".`
       + (trainerError ? ` ⚠ Gagal memperbarui daftar trainer (${trainerError}); memakai daftar yang tersimpan.` : '');
@@ -1721,9 +1736,17 @@ function renderKapasitasTable(){
 
   rows = rows.slice().sort((a,b)=> (a.proses||'').localeCompare(b.proses||'', 'id') || (a.nama||'').localeCompare(b.nama||'', 'id'));
 
-  const isPic = kapIsPicLine(line);
+  const picRequired = kapIsPicLine(line);
+  const picFilled = rows.some(r=> String(r.pic||'').trim());
+  const isPic = picRequired || picFilled || kapPicToggleOn();
+  const tgl = document.getElementById('kapPicToggle');
+  if(tgl){
+    tgl.checked = isPic;
+    tgl.disabled = picRequired || picFilled;
+    tgl.title = picRequired ? 'Line SKILL UP selalu memakai kolom PIC' : (picFilled ? 'Ada baris yang sudah terisi PIC, jadi kolom tetap tampil' : 'Tampilkan kolom PIC untuk mencatat operator yang dibina trainer');
+  }
   document.getElementById('kapThPic').style.display = isPic ? '' : 'none';
-  kapRenderPicMsg(isPic);
+  kapRenderPicMsg(isPic ? (picRequired ? 'required' : 'optional') : null);
 
   if(rows.length===0){ tbody.innerHTML=''; empty.style.display='block'; return; }
   empty.style.display='none';
@@ -1739,7 +1762,7 @@ function renderKapasitasTable(){
         <td data-label="No. Absen">${k.noAbsen}</td><td class="col-nama" data-label="Nama" title="${k.nama}">${k.nama}</td>
         <td data-label="Style"><input class="style-input k-style" list="styleList" value="${k.style}"></td>
         <td data-label="Proses"><input class="proses-input k-proses" list="${prosesDlId}" value="${k.proses}"></td>
-        ${isPic ? `<td data-label="PIC"><select class="k-pic">${kapPicOptionsHtml(k.pic)}</select></td>` : ''}
+        ${isPic ? `<td data-label="PIC"><select class="k-pic">${kapPicOptionsHtml(k.pic, !picRequired)}</select></td>` : ''}
         <td class="k-smv" data-label="SMV">${k.smv || '-'}</td>
         <td class="k-rata" data-label="Rata-rata">${rata!==null?rata:'-'}</td>
         <td class="k-eff" data-label="EFF">${eff!==null?`<span class="eff-pill ${effClass(eff)}" title="${kategoriEfisiensi(eff)}">${eff.toFixed(2)}% (${kategoriEfisiensi(eff)})</span>`:'-'}</td>
@@ -3237,10 +3260,39 @@ async function renderHistTabResults(){
     rows = rows.filter(r=> lineSet.has(String(r['LINE']||'').trim().toUpperCase()));
   }
 
-  // Kolom PIC (trainer SKILL UP) hanya tampil kalau hasil memuat minimal satu PIC
-  const hasPic = rows.some(r=> r['PIC']);
+  histAllRows = rows;
+  histRefreshPicFilter(rows);
+  histRenderRows();
+}
+
+// ---- Pembinaan (PIC) di Histori ----
+let histAllRows = [];   // hasil fetch (sudah disaring Line) sebelum filter PIC
+const histPicName = p=>{ const s = String(p||'').trim(); const i = s.indexOf(' - '); return (i >= 0 ? s.slice(i+3) : s).toUpperCase(); };
+function histIsSkillUpRow(r){ return LINES_KAP_PIC.includes(String(r['LINE']||'').replace(/\s+/g,' ').trim().toUpperCase()); }
+// Isi pilihan filter dari PIC yang ada di hasil; pilihan sebelumnya dipertahankan bila masih ada.
+function histRefreshPicFilter(rows){
+  const sel = document.getElementById('histPicFilter'), box = document.getElementById('histPicField');
+  const pics = Array.from(new Set(rows.map(r=> String(r['PIC']||'').trim()).filter(Boolean)))
+    .sort((x,y)=> histPicName(x).localeCompare(histPicName(y), 'id'));
+  if(!pics.length){ box.style.display = 'none'; sel.innerHTML = ''; return; }
+  const prev = sel.value;
+  sel.innerHTML = `<option value="">Semua</option><option value="__ANY__">Hanya yang dibina (ada PIC)</option>`
+    + pics.map(p=> `<option value="${rdEsc(p)}">${rdEsc(p)}</option>`).join('');
+  sel.value = (prev === '__ANY__' || pics.includes(prev)) ? prev : '';
+  box.style.display = '';
+}
+function histRenderRows(){
+  let rows = histAllRows.slice();
+  const msg = document.getElementById('histMsg');
+  const tbody = document.getElementById('histBody');
+  const picSel = document.getElementById('histPicFilter');
+  const picF = (document.getElementById('histPicField').style.display === 'none') ? '' : picSel.value;
+  const nDibina = rows.filter(r=> String(r['PIC']||'').trim()).length;
+  if(picF === '__ANY__') rows = rows.filter(r=> String(r['PIC']||'').trim());
+  else if(picF) rows = rows.filter(r=> String(r['PIC']||'').trim() === picF);
+
+  const hasPic = histAllRows.some(r=> String(r['PIC']||'').trim());
   document.getElementById('histThPic').style.display = hasPic ? '' : 'none';
-  // Kolom % Repair muncul kalau ada baris yang tanggalnya sudah punya data repair
   const hasRepair = rows.some(r=> r['REPAIR'] !== undefined && r['REPAIR'] !== null);
   document.getElementById('histThRepair').style.display = hasRepair ? '' : 'none';
 
@@ -3252,21 +3304,19 @@ async function renderHistTabResults(){
     return;
   }
 
-  // Urutkan: TANGGAL dulu (TERLAMA di atas), lalu LINE (A-Z, angka diurutkan
-  // wajar: F02 sebelum F10), lalu Proses (A-Z), lalu EFF TERTINGGI di atas.
-  // Baris tanpa nilai EFF ditaruh paling bawah di dalam Proses-nya. Kalau
-  // masih sama, Nama A-Z.
-  // Kalau ada PIC: Tanggal tetap pertama, lalu PIC (A-Z menurut NAMA trainer; baris tanpa PIC di bawah baris
-  // ber-PIC pada tanggal yang sama), baru Line, Proses, EFF. Tanpa PIC, urutan lama tidak berubah.
-  const picName = p=>{ const s = String(p||'').trim(); const i = s.indexOf(' - '); return (i >= 0 ? s.slice(i+3) : s).toUpperCase(); };
-  rows = rows.slice().sort((a,b)=>{
+  // Urutan standar: TANGGAL (terlama di atas), LINE (angka wajar), Proses A-Z, EFF tertinggi, Nama.
+  // Pengecualian: baris SKILL UP yang punya PIC diurut per PIC (A-Z menurut nama trainer) setelah Tanggal.
+  // PIC di line produksi hanya penanda pembinaan, tidak mengubah urutan.
+  const skillUpPic = r=> histIsSkillUpRow(r) && String(r['PIC']||'').trim();
+  const hasSkillUpPic = rows.some(skillUpPic);
+  rows.sort((a,b)=>{
     const dc = String(a['TANGGAL']||'').localeCompare(String(b['TANGGAL']||''));
     if(dc !== 0) return dc;
-    if(hasPic){
-      const xa = String(a['PIC']||'').trim(), xb = String(b['PIC']||'').trim();
+    if(hasSkillUpPic){
+      const xa = skillUpPic(a) || '', xb = skillUpPic(b) || '';
       if(!!xa !== !!xb) return xa ? -1 : 1;
       if(xa){
-        const nc = picName(xa).localeCompare(picName(xb), 'id');
+        const nc = histPicName(xa).localeCompare(histPicName(xb), 'id');
         if(nc !== 0) return nc;
         if(xa !== xb) return xa.localeCompare(xb, 'id');
       }
@@ -3288,8 +3338,9 @@ async function renderHistTabResults(){
     const kat = isNaN(eff) ? '-' : kategoriEfisiensi(eff);
     const capacity100 = lookupSmv(r['STYLE'], r['PROSES']);
     const rataDisplay = (r['RATA-RATA']!=='' && !isNaN(Number(r['RATA-RATA']))) ? Math.round(Number(r['RATA-RATA'])) : '-';
+    const pic = String(r['PIC']||'').trim();
     return `
-      <tr>
+      <tr${pic ? ' class="hist-dibina"' : ''}>
         <td data-label="Tanggal">${fmtDate(r['TANGGAL'])}</td>
         <td data-label="No. Absen">${r['NO. ABSEN']}</td>
         <td data-label="Nama">${r['NAMA']}</td>
@@ -3302,14 +3353,16 @@ async function renderHistTabResults(){
         <td data-label="Kategori">${kat==='-' ? '-' : `<span class="eff-pill ${effClass(eff)}">${kat}</span>`}</td>
         <td data-label="Level Skill">${r['LEVEL SKILL'] || '-'}</td>
         ${hasRepair ? histRepairCell(r) : ''}
-        ${hasPic ? `<td data-label="PIC">${rdEsc(r['PIC'] || '')}</td>` : ''}
+        ${hasPic ? `<td data-label="PIC">${pic ? `<span class="pic-pill">${rdEsc(pic)}</span>` : ''}</td>` : ''}
       </tr>
     `;
   }).join('');
-  msg.textContent = `${rows.length} baris ditemukan (urut: Tanggal terlama, lalu ${hasPic ? 'PIC A-Z, lalu ' : ''}Line, lalu Proses A-Z, lalu EFF tertinggi).`;
+  const filterTxt = picF === '__ANY__' ? ', hanya yang dibina' : (picF ? `, PIC: ${picF}` : '');
+  msg.textContent = `${rows.length} baris ditemukan${nDibina ? ` (${nDibina} baris dibina trainer${filterTxt})` : ''}. Urut: Tanggal terlama, lalu ${hasSkillUpPic ? 'PIC A-Z (hanya baris SKILL UP), lalu ' : ''}Line, Proses A-Z, EFF tertinggi.`;
   histLastRows = rows;
   histTrendRefresh();
 }
+document.getElementById('histPicFilter').addEventListener('change', histRenderRows);
 document.getElementById('histShowBtn').addEventListener('click', renderHistTabResults);
 
 /* ---------- % Repair = jumlah repair / total output (satu desimal) ---------- */
@@ -4086,7 +4139,8 @@ function pickBestPerOperator_(rows){
       map.set(noAbsen, {
         noAbsen, nama: r['NAMA']||'', line: r['LINE']||'', style: r['STYLE']||'', proses: r['PROSES']||'',
         rata: r['RATA-RATA'], eff, levelSkill, tanggal: r['TANGGAL'],
-        repair: (r['REPAIR'] === undefined ? null : r['REPAIR']), total: r['TOTAL']
+        repair: (r['REPAIR'] === undefined ? null : r['REPAIR']), total: r['TOTAL'],
+        repairKum: (r['REPAIR_KUM'] === undefined ? null : r['REPAIR_KUM']), totalKum: r['TOTAL_KUM'], hariKum: r['HARI_KUM'] || 0
       });
     }
   });
@@ -4157,6 +4211,33 @@ async function loadEvaluasiData(){
   }
   evalBestByOperator = [];
   renderEvaluasiAll();
+  evalCheckRepairSource();
+}
+
+// Penjelasan terbaca kalau data repair tidak masuk: tanya server langsung (getRepairStatus) lalu tulis alasannya di bawah pesan Evaluasi
+async function evalCheckRepairSource(){
+  const msg = document.getElementById('evalMsg');
+  let box = document.getElementById('evalRepairWarn');
+  if(!box){
+    box = document.createElement('div');
+    box.id = 'evalRepairWarn';
+    box.className = 'hint';
+    box.style.cssText = 'margin:8px 0;padding:8px 10px;border-radius:6px;border:1px solid var(--border,#444);';
+    msg.parentNode.insertAdjacentElement('afterend', box);
+  }
+  box.style.display = 'none';
+  try{
+    if(!config.gasUrl) return;
+    const res = await fetch(`${config.gasUrl}?action=getRepairStatus`).then(r=> r.json());
+    const st = res && res.status;
+    if(!st){ box.textContent = '⚠ % Repair: Code.gs di Apps Script belum versi terbaru (aksi getRepairStatus tidak dikenal). Tempel Code.gs baru lalu Deploy > Manage deployments > Edit > New version.'; box.style.display = ''; return; }
+    if(st.ok) return;
+    box.textContent = '⚠ % Repair tidak terbaca. ' + (st.kesimpulan || 'Sebab tidak diketahui.');
+    box.style.display = '';
+  }catch(e){
+    box.textContent = '⚠ % Repair: gagal memeriksa sumber data repair (' + (e && e.message ? e.message : e) + ').';
+    box.style.display = '';
+  }
 }
 
 function renderEvaluasiAll(){
@@ -4170,8 +4251,8 @@ function renderEvaluasiAll(){
     const attendance = evalAttendanceByNip ? evalAttendanceByNip.get(op['NIP']) : null;
     const latestQuarter = attendance && attendance.quarters && attendance.quarters[0] ? attendance.quarters[0] : null;
     const pctTm = latestQuarter ? latestQuarter.pctAbsen : null;
-    // % Repair pada hari catatan terbaik yang tampil di baris ini (null = belum ada data repair atau total output 0)
-    const pctRepair = perf ? repairPct(perf.repair, perf.total) : null;
+    // % Repair kumulatif 3 bulan terakhir: jumlah repair / total output pada hari berdata repair (null = belum ada data atau total 0)
+    const pctRepair = perf ? repairPct(perf.repairKum, perf.totalKum) : null;
     return {
       noAbsen: op['NIP'], nama: op['NAMA']||'', line: perf ? perf.line : '',
       style: perf ? perf.style : '', proses: perf ? perf.proses : '',
@@ -4185,7 +4266,7 @@ function renderEvaluasiAll(){
       statusSkill: statusLevelSkill(levelSkillVal),
       statusEff: statusEfisiensi(effVal),
       statusAbsensi: statusAbsensi(pctTm),
-      pctRepair, repairCount: perf ? perf.repair : null, repairTotal: perf ? perf.total : null,
+      pctRepair, repairCount: perf ? perf.repairKum : null, repairTotal: perf ? perf.totalKum : null, repairHari: perf ? perf.hariKum : 0,
       statusRepair: statusRepair(pctRepair),
       isTetap: String(op['STATUS KONTRAK']||'').trim().toUpperCase() === 'TETAP'
     };
@@ -4268,7 +4349,7 @@ function renderEvaluasiBagian2And3(){
       <td data-label="Status Efisiensi">${statusBadgeHtml(r.statusEff)}</td>
       <td data-label="% Absensi">${r.pctTm===null ? (attLoading ? loadingHtml : '-') : `<span class="eff-pill ${statusEffClass(r.statusAbsensi)} absensi-detail-trigger" style="cursor:pointer;" data-nip="${r.noAbsen}" title="Klik untuk lihat rincian 4 kuartal">${r.pctTm.toFixed(1)}% 🔍</span>`}</td>
       <td data-label="Status Absensi">${r.statusAbsensi===null && attLoading ? loadingHtml : statusBadgeHtml(r.statusAbsensi)}</td>
-      <td data-label="% Repair" title="${rdEsc(repairTip(r.repairCount, r.repairTotal, r.pctRepair))}">${r.pctRepair===null ? '-' : `<span class="eff-pill ${statusEffClass(r.statusRepair)}">${r.pctRepair.toFixed(2)}%</span>`}</td>
+      <td data-label="% Repair" title="${rdEsc(r.repairCount == null ? 'Belum ada data repair dalam 3 bulan terakhir' : (repairTip(r.repairCount, r.repairTotal, r.pctRepair) + `, kumulatif 3 bulan terakhir (${r.repairHari} hari berdata repair, semua proses)`))}">${r.pctRepair===null ? '-' : `<span class="eff-pill ${statusEffClass(r.statusRepair)}">${r.pctRepair.toFixed(2)}%</span>`}</td>
       <td data-label="Status Repair">${statusBadgeHtml(r.statusRepair)}</td>
     </tr>
   `).join('') : `<tr><td colspan="17" style="text-align:center;color:var(--text-dim);padding:16px;">Tidak ada operator yang cocok dengan filter ini.</td></tr>`;
@@ -6415,6 +6496,7 @@ document.getElementById('fillLineBtn').addEventListener('click', ()=> fillColumn
 document.getElementById('fillStyleBtn').addEventListener('click', ()=> fillColumnDown('.a-style'));
 document.getElementById('fillProsesBtn').addEventListener('click', ()=> fillColumnDown('.a-proses'));
 document.getElementById('addAdhocBtn').addEventListener('click', openAdhocModal);
+document.getElementById('kapPicToggle').addEventListener('change', e=>{ kapPicToggleSet(e.target.checked); renderKapasitasTable(); });
 document.getElementById('openKapDedupBtn').addEventListener('click', openKapDedupModal);
 document.getElementById('deleteSelectedKapBtn').addEventListener('click', deleteSelectedKapRows);
 
