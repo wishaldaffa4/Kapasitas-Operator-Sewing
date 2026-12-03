@@ -4122,11 +4122,13 @@ function isAdiraStyle(style){
   return result;
 }
 
+let evalAnomalyCount = 0;
 function pickBestPerOperator_(rows){
   const map = new Map();
   rows.forEach(r=>{
     const eff = Number(r['EFF']);
     if(isNaN(eff)) return;
+    if(eff > 150){ evalAnomalyCount++; return; }   // EFF di atas 150% = kemungkinan salah input, diabaikan (sama seperti Performa Operator)
     const noAbsen = r['NO. ABSEN'];
     if(!noAbsen) return;
     const levelSkillRaw = Number(r['LEVEL SKILL']);
@@ -4154,6 +4156,7 @@ function pickBestPerOperator_(rows){
 // tidak punya histori ADIRA sama sekali, baru pakai order NON-ADIRA sebagai
 // cadangan (bukan dikeluarkan dari tabel).
 function computeBestPerOperator(rows){
+  evalAnomalyCount = 0;
   const adiraRows = rows.filter(r => isAdiraStyle(r['STYLE']));
   const nonAdiraRows = rows.filter(r => !isAdiraStyle(r['STYLE']));
 
@@ -4243,6 +4246,11 @@ async function evalCheckRepairSource(){
 function renderEvaluasiAll(){
   const bestByNip = computeBestPerOperator(evalRawRows || []);
 
+  const msgEl = document.getElementById('evalMsg');
+  if(msgEl){
+    msgEl.textContent = msgEl.textContent.replace(/ · \d+ catatan EFF di atas 150% diabaikan$/, '');
+    if(evalAnomalyCount) msgEl.textContent += ` · ${evalAnomalyCount} catatan EFF di atas 150% diabaikan`;
+  }
   evalBestByOperator = dataOpt.map(op=>{
     const perf = bestByNip.get(op['NIP']);
     const sisaBulan = Number(op['SISA WAKTU PENETAPAN (BULAN)']);
