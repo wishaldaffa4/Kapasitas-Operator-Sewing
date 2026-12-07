@@ -288,7 +288,6 @@
   <aside class="sidebar" id="sidebarNav">
     <button class="active" data-tab="kapasitas"><span class="side-icon">📋</span> Input Kapasitas</button>
     <button data-tab="assignment"><span class="side-icon">🗓️</span> Assignment Operator</button>
-    <button data-tab="summary"><span class="side-icon">📈</span> Summary</button>
     <button data-tab="histori"><span class="side-icon">🕓</span> Histori Kapasitas</button>
     <button data-tab="wip"><span class="side-icon">📉</span> Dashboard WIP</button>
     <button data-tab="skill"><span class="side-icon">🧩</span> Skill Operator</button>
@@ -388,106 +387,6 @@
         <div class="empty" id="assignEmpty" style="display:none;">Belum ada data operator aktif. Cek koneksi di tab Pengaturan.</div>
       </div>
     </div>
-  </div>
-
-  <!-- TAB: SUMMARY -->
-  <div id="tab-summary" class="tab-content" style="display:none;">
-
-    <div class="row" style="margin-bottom:14px;">
-      <button class="secondary" id="sumRefreshBtn">🔄 Muat ulang data Summary</button>
-      <span class="hint" id="sumRefreshMsg" style="display:inline;"></span>
-    </div>
-
-    <div class="panel">
-      <div class="panel-title">1. Jumlah Operator per Line — 7 Hari Terakhir</div>
-      <div class="table-wrap">
-        <table><thead><tr id="sumOpCountHead"></tr></thead><tbody id="sumOpCountBody"></tbody></table>
-      </div>
-    </div>
-
-    <div class="panel">
-      <div class="panel-title">2. Distribusi Level Skill Operator</div>
-      <div class="panel-body">
-        <div class="row" style="margin-bottom:12px;">
-          <div class="field"><label>Tanggal</label><input type="date" id="sumSkillDate"></div>
-          <div class="field"><label>&nbsp;</label><button id="sumSkillShowBtn">Tampilkan</button></div>
-        </div>
-        <div style="display:flex;gap:28px;flex-wrap:wrap;align-items:center;">
-          <div id="sumSkillChart"></div>
-          <div id="sumSkillLegend" style="font-size:13px;">Klik "Tampilkan" untuk memuat data.</div>
-        </div>
-      </div>
-    </div>
-
-    <div class="panel">
-      <div class="panel-title">3. Kategori Belajar &amp; Bisa per Line (dari DATA LOOKER)</div>
-      <div class="panel-body">
-        <div class="row" style="margin-bottom:12px;">
-          <div class="field"><label>Tanggal</label><input type="date" id="sumHistDate"></div>
-          <div class="field"><label>&nbsp;</label><button id="sumHistShowBtn">Tampilkan</button></div>
-          <div class="field"><label>Filter Line</label><select id="sumHistLineFilter"><option value="">Semua line</option></select></div>
-          <span class="hint" id="sumHistMsg" style="align-self:center;"></span>
-        </div>
-        <div class="row" style="margin-bottom:12px;background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:10px 12px;">
-          <span class="hint" style="align-self:center;font-weight:600;color:var(--text);">Pemanggilan operator:</span>
-          <button class="secondary small" id="centangSemuaBtn">Centang Semua</button>
-          <button class="secondary small" id="kosongkanSemuaBtn">Kosongkan Semua</button>
-          <button class="secondary" id="printKesimpulanBtn">📋 Cetak ke Sheet (Pemanggilan OPT)</button>
-        </div>
-        <div class="hint" style="margin-bottom:10px;">Tanggal &amp; filter Line ini juga dipakai untuk poin 5 di bawah. Ganti tanggal lalu klik "Tampilkan" untuk memuat ulang; ganti Filter Line langsung otomatis (tidak perlu klik apa-apa). Centang operator di tabel detail (bukan kotak Kesimpulan) untuk menandai "sudah dipanggil" -- cuma yang tercentang yang ikut tercetak ke Sheet. Yang sudah pernah tercetak otomatis terkunci, tidak bisa dicentang ulang (mencegah dobel hitung).</div>
-        <div id="sumBelajarBisaArea"><div class="hint">Klik "Tampilkan" untuk memuat data.</div></div>
-      </div>
-    </div>
-
-    <div class="panel">
-      <div class="panel-title">⚠️ Operator Sudah Dipanggil ≥3 Kali (dari sheet Pemanggilan OPT)</div>
-      <div class="panel-body">
-        <div class="row" style="margin-bottom:10px;">
-          <button class="secondary" id="sumPemanggilanRefreshBtn">🔄 Muat ulang</button>
-          <span class="hint" id="sumPemanggilanMsg" style="align-self:center;"></span>
-        </div>
-        <div class="hint" style="margin-bottom:10px;">Tidak terikat tanggal — selalu kondisi terkini di sheet Pemanggilan OPT, 1 baris per operator (total pemanggilan tertinggi/terbaru).</div>
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead><tr><th>No. Absen</th><th>Nama</th><th>Line</th><th>Total Dipanggil</th><th>Tanggal Terakhir</th></tr></thead>
-            <tbody id="sumPemanggilanBody"></tbody>
-          </table>
-        </div>
-        <div class="empty" id="sumPemanggilanEmpty" style="display:none;">Belum ada operator yang dipanggil 3 kali atau lebih.</div>
-      </div>
-    </div>
-
-    <div class="panel">
-      <div class="panel-title">4. Performansi Operator — Sisa Penetapan &lt; 24 Bulan (histori keseluruhan)</div>
-      <div class="table-wrap">
-        <table class="data-table" id="sumPerformTable">
-          <thead><tr><th>No. Absen</th><th>Nama</th><th>Line</th><th>Sisa Penetapan (Bulan)</th><th>Rata-rata</th><th>Capacity 100% (SMV)</th><th>EFF Terbaik</th><th>Level Skill</th><th>Tanggal</th><th>Style</th><th>Proses</th></tr></thead>
-          <tbody id="sumPerformBody"></tbody>
-        </table>
-        <div class="empty" id="sumPerformEmpty" style="display:none;">Memuat data historis...</div>
-      </div>
-    </div>
-
-    <div class="panel">
-      <div class="panel-title">5. Jumlah Kapasitas per Proses per Line (dari DATA LOOKER, tanggal sama dengan poin 3)</div>
-      <div class="panel-body" id="sumKapasitasArea"><div class="hint">Klik "Tampilkan" di poin 3 untuk memuat data (tanggal sama dengan poin 3).</div></div>
-    </div>
-
-    <div class="panel">
-      <div class="panel-title">6. Tren Performansi Operator (dari DATA LOOKER)</div>
-      <div class="panel-body">
-        <div class="row" style="margin-bottom:12px;">
-          <div class="field" style="min-width:220px;" id="trendOperatorMS"></div>
-          <div class="field"><label>Dari tanggal</label><input type="date" id="trendFromDate"></div>
-          <div class="field"><label>Sampai tanggal</label><input type="date" id="trendToDate"></div>
-          <div class="field"><label>&nbsp;</label><button id="trendShowBtn">Tampilkan Tren</button></div>
-        </div>
-        <div class="hint" id="trendMsg"></div>
-        <div id="trendChart" style="margin-top:10px;overflow-x:auto;"></div>
-        <div id="trendSummaryArea"></div>
-      </div>
-    </div>
-
   </div>
 
   <!-- TAB: HISTORI KAPASITAS OPERATOR -->
@@ -1599,8 +1498,18 @@ function applyCopyRange(){
     source = source.filter(a=>a.line===activeLine);
   }
   if(source.length===0){
-    alert('Tidak ada assignment yang bisa disalin dari tanggal ini (Line/Style/Proses belum lengkap).');
-    return;
+    // Tanggal sumber kosong (misalnya operator terakhirnya baru dihapus): tidak ada yang disalin, tetapi tanggal tujuan tetap
+    // bisa dibersihkan supaya operator yang sudah dihapus ikut hilang. Wajib konfirmasi karena ini menghapus banyak baris.
+    const pDates = new Set();
+    let pd = new Date(fromDate); pd.setDate(pd.getDate()+1);
+    const pEnd = new Date(toDate);
+    while(pd <= pEnd){ pDates.add(pd.toISOString().slice(0,10)); pd.setDate(pd.getDate()+1); }
+    const pCount = assignments.filter(a=> pDates.has(a.tanggal) && (scope!=='active' || a.line===activeLine)).length;
+    if(pCount === 0){
+      alert('Tidak ada assignment yang bisa disalin dari tanggal ini (Line/Style/Proses belum lengkap).');
+      return;
+    }
+    if(!confirm(`Tanggal ${fmtDate(fromDate)} tidak punya assignment${scope==='active' ? ' untuk line '+activeLine : ''}.\n\nMenyalin dari tanggal ini akan MENGHAPUS ${pCount} assignment di tanggal sesudahnya sampai ${fmtDate(toDate)} (baris yang sudah punya output tidak dihapus).\n\nLanjutkan?`)) return;
   }
 
   const msgEl = document.getElementById('assignSaveMsg');
@@ -1633,6 +1542,7 @@ function applyCopyRange(){
       return !sourceByNip.get(a.noAbsen).has(a.proses); // masih ada, tapi prosesnya sudah beda dari sumber
     });
     const staleIdsToRemove = [];
+    const skippedWithOutput = [];   // peninggalan yang TIDAK dihapus karena sudah ada output
     staleEntries.forEach(stale=>{
       // Pengaman: kalau peninggalan lama ini SUDAH ada output terisi (data
       // asli, bukan baris kosong), JANGAN dihapus -- lebih baik biarkan
@@ -1640,7 +1550,7 @@ function applyCopyRange(){
       // menghapus data yang sudah diinput.
       const kapRow = kapasitas.find(k=> k.tanggal===stale.tanggal && k.line===stale.line && k.noAbsen===stale.noAbsen && k.proses===stale.proses);
       const hasOutput = kapRow && (kapRow.outputs||[]).some(v=>v!=='' && v!=null);
-      if(hasOutput) return;
+      if(hasOutput){ skippedWithOutput.push(`${stale.nama} (${fmtDate(stale.tanggal)})`); return; }
       if(stale.synced){ queueDeleteAssign({ 'TANGGAL': stale.tanggal, 'NO. ABSEN': stale.noAbsen, 'PROSES': stale.proses }); }
       cleanupOrphanedKapasitas_(stale.tanggal, stale.line, stale.noAbsen, stale.proses);
       staleIdsToRemove.push(stale.localId);
@@ -1668,8 +1578,12 @@ function applyCopyRange(){
     });
     storeSet('kap_assignments', assignments, true);
     renderAssignmentTable();
-    msgEl.textContent = `${copiedCount} baris tersalin (${staleEntries.length} peninggalan lama dibersihkan), menyinkronkan...`;
+    msgEl.textContent = `${copiedCount} baris tersalin (${staleIdsToRemove.length} peninggalan lama dibersihkan), menyinkronkan...`;
     syncNow('assignSaveMsg');
+    if(skippedWithOutput.length){
+      const shown = skippedWithOutput.slice(0, 15).join('\n');
+      alert(`${skippedWithOutput.length} operator yang sudah dihapus dari tanggal sumber TIDAK dihapus di tanggal tujuan karena sudah punya output di Input Kapasitas:\n\n${shown}${skippedWithOutput.length > 15 ? '\n...dan '+(skippedWithOutput.length-15)+' lainnya' : ''}\n\nHapus manual di tanggal tersebut bila memang tidak diperlukan.`);
+    }
   }, 30);
 }
 
@@ -2324,188 +2238,7 @@ function openDedupModal(){
   });
 }
 
-/* ---------- Summary ---------- */
-function findLastDateWithOutput(beforeOrEqual){
-  const datesWithOutput = new Set();
-  kapasitas.forEach(k=>{
-    if(k.tanggal && k.tanggal<=beforeOrEqual){
-      const hasOutput = (k.outputs||[]).some(v=>v!=='' && v!=null && v!==undefined);
-      if(hasOutput) datesWithOutput.add(k.tanggal);
-    }
-  });
-  const sorted = [...datesWithOutput].sort().reverse();
-  return sorted[0] || null;
-}
-
-function operatorLevelSkillOnDate(dateStr){
-  const map = {};
-  kapasitas.forEach(k=>{
-    if(k.tanggal!==dateStr) return;
-    const hasOutput = (k.outputs||[]).some(v=>v!=='' && v!=null);
-    if(!hasOutput) return;
-    const lvl = Number(lookupLevelSkill(k.style, k.proses));
-    if(isNaN(lvl)) return;
-    if(!map[k.noAbsen] || lvl > map[k.noAbsen].maxLevel){
-      map[k.noAbsen] = { nama:k.nama, maxLevel:lvl };
-    }
-  });
-  return map;
-}
-
-function renderDonutChart(containerId, data, total){
-  const el = document.getElementById(containerId);
-  const size=160, cx=80, cy=80, r=60, strokeW=28;
-  if(!data.length || total===0){
-    el.innerHTML = `<svg width="${size}" height="${size}"><circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--border)" stroke-width="${strokeW}"/></svg>`;
-    return;
-  }
-  let cumulative=0;
-  const circumference = 2*Math.PI*r;
-  const segments = data.map(d=>{
-    const frac = d.value/total;
-    const dash = frac*circumference;
-    const gap = circumference-dash;
-    const offset = -cumulative*circumference;
-    cumulative += frac;
-    return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${d.color}" stroke-width="${strokeW}" stroke-dasharray="${dash} ${gap}" stroke-dashoffset="${offset}" transform="rotate(-90 ${cx} ${cy})"/>`;
-  }).join('');
-  el.innerHTML = `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">${segments}<text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="middle" fill="var(--text)" font-size="22" font-weight="700">${total}</text></svg>`;
-}
-
-async function renderSummarySection1(){
-  const today = todayStr();
-  const days=[];
-  for(let i=6;i>=0;i--){ const d=new Date(today); d.setDate(d.getDate()-i); days.push(d.toISOString().slice(0,10)); }
-  const startDate = days[0], endDate = days[days.length-1];
-
-  const head=document.getElementById('sumOpCountHead');
-  head.innerHTML = '<th>Line</th>' + days.map(d=>`<th>${fmtDate(d)}</th>`).join('');
-  const body=document.getElementById('sumOpCountBody');
-  body.innerHTML = `<tr><td colspan="${days.length+1}" style="text-align:center;color:var(--text-dim);padding:16px;">Memuat dari DATA LOOKER...</td></tr>`;
-
-  let rows;
-  try{
-    rows = await gasGet('getHistoricalByDateRange&start=' + encodeURIComponent(startDate) + '&end=' + encodeURIComponent(endDate));
-  }catch(e){
-    body.innerHTML = `<tr><td colspan="${days.length+1}" style="text-align:center;color:var(--text-dim);padding:16px;">Gagal memuat: ${e.message}</td></tr>`;
-    return;
-  }
-
-  const linesInUse = new Set();
-  const countMap = {};
-  rows.forEach(r=>{
-    const tgl = r['TANGGAL'];
-    if(!days.includes(tgl)) return;
-    const rataVal = r['RATA-RATA'];
-    if(rataVal==='' || isNaN(Number(rataVal))) return;
-    const line = r['LINE'] || '-';
-    linesInUse.add(line);
-    countMap[line] = countMap[line]||{};
-    countMap[line][tgl] = countMap[line][tgl]||new Set();
-    countMap[line][tgl].add(r['NO. ABSEN']);
-  });
-
-  const linesToShow = LINES.filter(l=>linesInUse.has(l)).concat([...linesInUse].filter(l=>!LINES.includes(l)));
-  if(linesToShow.length===0){
-    body.innerHTML = `<tr><td colspan="${days.length+1}" style="text-align:center;color:var(--text-dim);padding:16px;">Belum ada data output pada rentang ini.</td></tr>`;
-    return;
-  }
-  body.innerHTML = linesToShow.map(line=>{
-    const cells = days.map(d=>{
-      const count = countMap[line] && countMap[line][d] ? countMap[line][d].size : 0;
-      return `<td style="${count>0?'color:var(--accent);font-weight:600;':'color:var(--text-dim);'}">${count>0?count:'-'}</td>`;
-    }).join('');
-    return `<tr><td><b>${line}</b></td>${cells}</tr>`;
-  }).join('');
-}
-
-async function renderSummarySection2(){
-  const dateInput = document.getElementById('sumSkillDate');
-  if(!dateInput.value){
-    dateInput.value = findLastDateWithOutput(todayStr()) || todayStr();
-  }
-  const dateStr = dateInput.value;
-  const legend = document.getElementById('sumSkillLegend');
-  legend.innerHTML = '<span class="hint">Memuat dari DATA LOOKER...</span>';
-
-  let rows;
-  try{
-    rows = await gasGet('getHistoricalByDate&date=' + encodeURIComponent(dateStr));
-  }catch(e){
-    legend.innerHTML = `<span class="hint">Gagal memuat: ${e.message}</span>`;
-    renderDonutChart('sumSkillChart', [], 0);
-    return;
-  }
-
-  const map = {};
-  rows.forEach(r=>{
-    const rataVal = r['RATA-RATA'];
-    if(rataVal==='' || isNaN(Number(rataVal))) return;
-    const lvl = Number(r['LEVEL SKILL']);
-    if(isNaN(lvl)) return;
-    const noAbsen = r['NO. ABSEN'];
-    if(map[noAbsen]===undefined || lvl > map[noAbsen]) map[noAbsen] = lvl;
-  });
-
-  const counts = {};
-  Object.values(map).forEach(lvl=>{ counts[lvl] = (counts[lvl]||0)+1; });
-  const levels = Object.keys(counts).map(Number).sort((a,b)=>a-b);
-  const total = Object.values(counts).reduce((a,b)=>a+b,0);
-  const colors = ['#4d9fff','#3ecf8e','#e0a72e','#e0554e','#a78bfa','#f472b6'];
-  const data = levels.map((lv,i)=>({ label:'Level '+lv, value:counts[lv], color:colors[i%colors.length] }));
-
-  renderDonutChart('sumSkillChart', data, total);
-  if(total===0){
-    legend.innerHTML = '<span class="hint">Tidak ada data operator pada tanggal ini.</span>';
-  }else{
-    legend.innerHTML = data.map(d=>`
-      <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
-        <span style="width:11px;height:11px;border-radius:50%;background:${d.color};display:inline-block;flex-shrink:0;"></span>
-        <span>${d.label}: <b>${d.value}</b> operator (${(d.value/total*100).toFixed(1)}%)</span>
-      </div>
-    `).join('');
-  }
-}
-
-let historicalByDateCache = { date: null, rows: null };
-let lastKesimpulanData = { dateStr: null, items: [] };
-
-async function cetakKesimpulanKeSheet(){
-  const checkedItems = lastDetailTableData.items.filter(o=> pemanggilanChecklist[o._key] === 'checked');
-  if(checkedItems.length === 0){
-    alert('Belum ada operator yang dicentang untuk dicetak. Centang dulu operatornya di tabel detail poin 3 (bukan kotak Kesimpulan).');
-    return;
-  }
-  const msg = document.getElementById('sumHistMsg');
-  msg.textContent = 'Mengirim ke sheet Pemanggilan OPT...';
-
-  const sheetRows = checkedItems.map(o=>{
-    const capacity100 = lookupSmv(o.style, o.proses);
-    const rataDisplay = (o.rata!=='' && !isNaN(Number(o.rata))) ? Math.round(Number(o.rata)) : '';
-    return {
-      'TANGGAL': fmtDate(lastDetailTableData.dateStr),
-      'NIP': o.noAbsen,
-      'NAMA': o.nama,
-      'LINE': o.line,
-      'STYLE': o.style,
-      'PROSES': o.proses,
-      'RATA-RATA': rataDisplay,
-      'CAPACITY 100%': capacity100 || '',
-      'EFF': Number((o.eff/100).toFixed(4)),
-      'LEVEL SKILL': o.levelSkill || ''
-    };
-  });
-
-  try{
-    await gasPost('appendPemanggilanOpt', sheetRows);
-    checkedItems.forEach(o=>{ pemanggilanChecklist[o._key] = 'printed'; });
-    await storeSet('kap_pemanggilanChecklist', pemanggilanChecklist, true);
-    markPemanggilanPrinted(checkedItems.map(o=>o._key));
-    msg.textContent = `${sheetRows.length} baris berhasil dicetak ke sheet Pemanggilan OPT.`;
-  }catch(e){
-    msg.textContent = 'Gagal mencetak ke sheet: ' + e.message;
-  }
-}
+/* ---------- Dedupe baris historis (dipakai tab Evaluasi) ---------- */
 function dedupeHistoricalRows(rows){
   const seen = new Set();
   return rows.filter(r=>{
@@ -2532,582 +2265,6 @@ function dedupeHistoricalRowsMultiDate(rows){
   });
 }
 
-async function loadHistoricalByDate(dateStr){
-  if(historicalByDateCache.date === dateStr && historicalByDateCache.rows){
-    return historicalByDateCache.rows;
-  }
-  const rawRows = await gasGet('getHistoricalByDate&date=' + encodeURIComponent(dateStr));
-  const rows = dedupeHistoricalRows(rawRows);
-  historicalByDateCache = { date: dateStr, rows };
-  return rows;
-}
-
-let sumHistLoadedDate = null;
-let sumHistLoadedRows = [];
-
-async function renderSection3And5(){
-  const dateInput = document.getElementById('sumHistDate');
-  if(!dateInput.value){
-    dateInput.value = findLastDateWithOutput(todayStr()) || todayStr();
-  }
-  const dateStr = dateInput.value;
-  const lineFilterSel = document.getElementById('sumHistLineFilter');
-  const msg = document.getElementById('sumHistMsg');
-  const area3 = document.getElementById('sumBelajarBisaArea');
-  const area5 = document.getElementById('sumKapasitasArea');
-  msg.textContent = 'Memuat dari DATA LOOKER...';
-
-  let rows;
-  try{
-    rows = await loadHistoricalByDate(dateStr);
-    msg.textContent = `${rows.length} baris ditemukan untuk ${fmtDate(dateStr)}.`;
-  }catch(e){
-    msg.textContent = 'Gagal memuat: '+e.message;
-    area3.innerHTML = '<div class="hint">Gagal memuat data dari DATA LOOKER.</div>';
-    area5.innerHTML = '<div class="hint">Gagal memuat data dari DATA LOOKER.</div>';
-    return;
-  }
-
-  sumHistLoadedDate = dateStr;
-  sumHistLoadedRows = rows;
-
-  const currentLineVal = lineFilterSel.value;
-  const linesAvailable = [...new Set(rows.map(r=>r['LINE']).filter(Boolean))].sort();
-  lineFilterSel.innerHTML = '<option value="">Semua line</option>' + linesAvailable.map(l=>`<option value="${l}">${l}</option>`).join('');
-  if(linesAvailable.includes(currentLineVal)) lineFilterSel.value = currentLineVal;
-
-  const lineFilter = lineFilterSel.value;
-  const filteredRows = lineFilter ? rows.filter(r=>r['LINE']===lineFilter) : rows;
-
-  renderSummarySection3(filteredRows, dateStr, area3);
-  renderSummarySection5(filteredRows, dateStr, area5);
-}
-
-function refilterSection3And5ByLine(){
-  if(sumHistLoadedDate === null){
-    return;
-  }
-  const lineFilterSel = document.getElementById('sumHistLineFilter');
-  const area3 = document.getElementById('sumBelajarBisaArea');
-  const area5 = document.getElementById('sumKapasitasArea');
-  const lineFilter = lineFilterSel.value;
-  const filteredRows = lineFilter ? sumHistLoadedRows.filter(r=>r['LINE']===lineFilter) : sumHistLoadedRows;
-  renderSummarySection3(filteredRows, sumHistLoadedDate, area3);
-  renderSummarySection5(filteredRows, sumHistLoadedDate, area5);
-}
-
-function prosesPriority_(proses){
-  const p = (proses||'').toUpperCase();
-  const ibuJariVariants = ['J. IBU JARI JARUM 1','J. IBU JARI JARUM 2','J. IBU JARI'];
-  if(ibuJariVariants.some(v=>p.includes(v))) return 0;
-  if(p.includes('ELASTIC')) return 1;
-  if(p.trim()==='J. MACHI') return 2;
-  if(p.trim()==='J. LIPAT') return 3;
-  if(p.includes('PITA')) return 4;
-  return 5;
-}
-
-function renderSummarySection3(rows, dateStr, area){
-  lastKesimpulanData = { dateStr, items: [] };
-  lastDetailTableData = { dateStr, items: [] };
-  if(!rows.length){ area.innerHTML = '<div class="hint">Tidak ada data di DATA LOOKER untuk tanggal ini.</div>'; return; }
-
-  const byLine = {};
-  rows.forEach(r=>{
-    const eff = Number(r['EFF']);
-    if(isNaN(eff)) return;
-    const kat = kategoriEfisiensi(eff);
-    if(eff===0) return;
-    if(kat!=='Belajar' && kat!=='Bisa') return;
-    const line = r['LINE'] || '-';
-    const item = {
-      nama:r['NAMA'], noAbsen:r['NO. ABSEN'], proses:r['PROSES'], style:r['STYLE'],
-      rata:r['RATA-RATA'], levelSkill:r['LEVEL SKILL'], kat, eff
-    };
-    byLine[line] = byLine[line]||[];
-    byLine[line].push(item);
-  });
-
-  const lines = Object.keys(byLine).sort();
-  if(lines.length===0){ area.innerHTML = '<div class="hint">Tidak ada operator kategori Belajar/Bisa pada tanggal ini.</div>'; return; }
-
-  const categoryLabels = ['Ibu Jari','Elastic','Machi','Lipat','Pita'];
-
-  area.innerHTML = lines.map(line=>{
-    const items = byLine[line].slice().sort((a,b)=>{
-      const pa = prosesPriority_(a.proses), pb = prosesPriority_(b.proses);
-      if(pa !== pb) return pa - pb;
-      return a.eff - b.eff;
-    });
-
-    const bestPerCategory = {};
-    items.forEach(item=>{
-      const p = prosesPriority_(item.proses);
-      if(p > 4) return;
-      if(!bestPerCategory[p] || item.eff < bestPerCategory[p].eff){
-        bestPerCategory[p] = item;
-      }
-    });
-    function buildRowTr(o, extraLabel, withCheckbox){
-      const capacity100 = lookupSmv(o.style, o.proses);
-      const rataDisplay = (o.rata!=='' && !isNaN(Number(o.rata))) ? Math.round(Number(o.rata)) : '-';
-      let checkboxCell = '';
-      if(withCheckbox){
-        const key = `${dateStr}||${o.noAbsen}||${line}||${o.proses}`;
-        lastDetailTableData.items.push({ ...o, line, _key: key });
-        const status = pemanggilanChecklist[key];
-        if(status === 'printed'){
-          checkboxCell = `<td style="padding:5px 6px;border-bottom:1px solid var(--border);white-space:nowrap;text-align:center;"><span class="eff-pill eff-good" style="font-size:10px;">✓ Dicetak</span></td>`;
-        }else{
-          checkboxCell = `<td style="padding:5px 6px;border-bottom:1px solid var(--border);white-space:nowrap;text-align:center;"><input type="checkbox" class="pemanggilan-check" data-key="${key}" ${status==='checked'?'checked':''}></td>`;
-        }
-      }
-      return `
-        <tr>
-          ${checkboxCell}
-          ${extraLabel!==undefined ? `<td style="padding:5px 6px;border-bottom:1px solid var(--border);white-space:nowrap;font-weight:600;color:var(--accent);">${extraLabel}</td>` : ''}
-          <td style="padding:5px 6px;border-bottom:1px solid var(--border);white-space:nowrap;">${fmtDate(dateStr)}</td>
-          <td style="padding:5px 6px;border-bottom:1px solid var(--border);white-space:nowrap;">${o.noAbsen}</td>
-          <td style="padding:5px 6px;border-bottom:1px solid var(--border);white-space:nowrap;">${o.nama}</td>
-          <td style="padding:5px 6px;border-bottom:1px solid var(--border);white-space:nowrap;">${line}</td>
-          <td style="padding:5px 6px;border-bottom:1px solid var(--border);white-space:nowrap;">${o.style}</td>
-          <td style="padding:5px 6px;border-bottom:1px solid var(--border);white-space:nowrap;">${o.proses}</td>
-          <td style="padding:5px 6px;border-bottom:1px solid var(--border);white-space:nowrap;text-align:center;">${rataDisplay}</td>
-          <td style="padding:5px 6px;border-bottom:1px solid var(--border);white-space:nowrap;text-align:center;">${capacity100 || '-'}</td>
-          <td style="padding:5px 6px;border-bottom:1px solid var(--border);white-space:nowrap;"><span class="eff-pill ${o.kat==='Belajar'?'eff-bad':'eff-warn'}">${o.kat} ${o.eff.toFixed(1)}%</span></td>
-          <td style="padding:5px 6px;border-bottom:1px solid var(--border);white-space:nowrap;text-align:center;">${o.levelSkill || '-'}</td>
-        </tr>
-      `;
-    }
-
-    const summaryTableRows = categoryLabels.map((label,idx)=>{
-      const item = bestPerCategory[idx];
-      if(!item) return '';
-      lastKesimpulanData.items.push({ line, label, ...item });
-      return buildRowTr(item, label);
-    }).join('');
-    const summaryHtml = summaryTableRows
-      ? `<div style="border:1px solid var(--accent);border-radius:8px;padding:8px 10px;margin-bottom:14px;overflow-x:auto;">
-          <div style="font-weight:600;color:var(--accent);margin-bottom:6px;font-size:12px;">📌 Kesimpulan Line ${line} — panggil untuk pembinaan:</div>
-          <table style="width:100%;border-collapse:collapse;font-size:12px;">
-            <thead>
-              <tr style="background:var(--panel2);">
-                <th style="padding:5px 6px;text-align:left;white-space:nowrap;">Kategori</th>
-                <th style="padding:5px 6px;text-align:left;white-space:nowrap;">Tanggal</th>
-                <th style="padding:5px 6px;text-align:left;white-space:nowrap;">No. Absen</th>
-                <th style="padding:5px 6px;text-align:left;white-space:nowrap;">Nama</th>
-                <th style="padding:5px 6px;text-align:left;white-space:nowrap;">Line</th>
-                <th style="padding:5px 6px;text-align:left;white-space:nowrap;">Style</th>
-                <th style="padding:5px 6px;text-align:left;white-space:nowrap;">Proses</th>
-                <th style="padding:5px 6px;text-align:center;white-space:nowrap;">Rata-rata</th>
-                <th style="padding:5px 6px;text-align:center;white-space:nowrap;">Capacity 100%</th>
-                <th style="padding:5px 6px;text-align:left;white-space:nowrap;">EFF</th>
-                <th style="padding:5px 6px;text-align:center;white-space:nowrap;">Level Skill</th>
-              </tr>
-            </thead>
-            <tbody>${summaryTableRows}</tbody>
-          </table>
-        </div>`
-      : '';
-
-    const tableRows = items.map(o=> buildRowTr(o, undefined, true)).join('');
-
-    const tableHtml = `
-      <div style="overflow-x:auto;">
-        <table style="width:100%;border-collapse:collapse;font-size:12px;">
-          <thead>
-            <tr style="background:var(--panel2);">
-              <th style="padding:5px 6px;text-align:center;white-space:nowrap;">Panggil</th>
-              <th style="padding:5px 6px;text-align:left;white-space:nowrap;">Tanggal</th>
-              <th style="padding:5px 6px;text-align:left;white-space:nowrap;">No. Absen</th>
-              <th style="padding:5px 6px;text-align:left;white-space:nowrap;">Nama</th>
-              <th style="padding:5px 6px;text-align:left;white-space:nowrap;">Line</th>
-              <th style="padding:5px 6px;text-align:left;white-space:nowrap;">Style</th>
-              <th style="padding:5px 6px;text-align:left;white-space:nowrap;">Proses</th>
-              <th style="padding:5px 6px;text-align:center;white-space:nowrap;">Rata-rata</th>
-              <th style="padding:5px 6px;text-align:center;white-space:nowrap;">Capacity 100%</th>
-              <th style="padding:5px 6px;text-align:left;white-space:nowrap;">EFF</th>
-              <th style="padding:5px 6px;text-align:center;white-space:nowrap;">Level Skill</th>
-            </tr>
-          </thead>
-          <tbody>${tableRows}</tbody>
-        </table>
-      </div>
-    `;
-
-    return `<div style="margin-bottom:20px;">
-      <div class="line-toggle-header" style="font-weight:600;color:var(--accent);margin-bottom:6px;cursor:pointer;user-select:none;display:flex;align-items:center;gap:6px;">
-        <span class="line-toggle-icon">▶</span> ${line} (${items.length} operator)
-      </div>
-      <div style="display:none;">
-        ${summaryHtml}
-        ${tableHtml}
-      </div>
-    </div>`;
-  }).join('');
-  wireLineToggles(area);
-  wirePemanggilanCheckboxes(area);
-}
-
-function wirePemanggilanCheckboxes(container){
-  container.querySelectorAll('.pemanggilan-check').forEach(cb=>{
-    cb.addEventListener('change', ()=>{
-      const key = cb.getAttribute('data-key');
-      if(cb.checked){ pemanggilanChecklist[key] = 'checked'; }
-      else{ delete pemanggilanChecklist[key]; }
-      storeSet('kap_pemanggilanChecklist', pemanggilanChecklist, true);
-    });
-  });
-}
-
-function markPemanggilanPrinted(keys){
-  keys.forEach(key=>{
-    const cb = document.querySelector(`.pemanggilan-check[data-key="${CSS.escape(key)}"]`);
-    if(cb){
-      const td = cb.closest('td');
-      td.innerHTML = '<span class="eff-pill eff-good" style="font-size:10px;">✓ Dicetak</span>';
-    }
-  });
-}
-
-function wireLineToggles(container){
-  container.querySelectorAll('.line-toggle-header').forEach(header=>{
-    const content = header.nextElementSibling;
-    const icon = header.querySelector('.line-toggle-icon');
-    header.addEventListener('click', ()=>{
-      const willOpen = content.style.display === 'none';
-      content.style.display = willOpen ? '' : 'none';
-      if(icon) icon.textContent = willOpen ? '▼' : '▶';
-    });
-  });
-}
-
-function renderSummarySection5(rows, dateStr, area){
-  if(!rows.length){ area.innerHTML = '<div class="hint">Tidak ada data di DATA LOOKER untuk tanggal ini.</div>'; return; }
-
-  const byLine = {};
-  rows.forEach(r=>{
-    const rata = Number(r['RATA-RATA']);
-    if(isNaN(rata) || r['RATA-RATA']==='') return;
-    const line = r['LINE'] || '-';
-    const proses = r['PROSES'] || '-';
-    byLine[line] = byLine[line]||{};
-    byLine[line][proses] = byLine[line][proses]||[];
-    byLine[line][proses].push({ nama:r['NAMA'], noAbsen:r['NO. ABSEN'], rata });
-  });
-
-  const lines = Object.keys(byLine).sort();
-  if(lines.length===0){ area.innerHTML = '<div class="hint">Tidak ada data rata-rata pada tanggal ini.</div>'; return; }
-
-  area.innerHTML = lines.map(line=>{
-    const prosesMap = byLine[line];
-    const prosesRows = Object.keys(prosesMap).sort().map(proses=>{
-      const ops = prosesMap[proses];
-      const total = ops.reduce((a,b)=>a+b.rata,0);
-      const detail = ops.length>1 ? ops.map(o=>`${o.nama}: ${Math.round(o.rata)}`).join(', ') : '';
-      return `
-        <div style="padding:6px 0;border-bottom:1px solid var(--border);font-size:12.5px;">
-          <div style="display:flex;justify-content:space-between;gap:10px;"><b>${proses}</b><span>Total: <b>${Math.round(total)}</b> (${ops.length} operator)</span></div>
-          ${detail?`<div class="hint" style="margin-top:2px;">${detail}</div>`:''}
-        </div>
-      `;
-    }).join('');
-    return `<div style="margin-bottom:16px;">
-      <div class="line-toggle-header" style="font-weight:600;color:var(--accent);margin-bottom:6px;cursor:pointer;user-select:none;display:flex;align-items:center;gap:6px;">
-        <span class="line-toggle-icon">▶</span> ${line}
-      </div>
-      <div style="display:none;">${prosesRows}</div>
-    </div>`;
-  }).join('');
-  wireLineToggles(area);
-}
-
-let bestPerformanceCache = null;
-
-function getCurrentLineForOperator(noAbsen){
-  const records = kapasitas.filter(k=>k.noAbsen===noAbsen && k.line);
-  if(records.length===0) return '';
-  records.sort((a,b)=> (b.tanggal||'').localeCompare(a.tanggal||''));
-  return records[0].line;
-}
-async function renderSummarySection4(){
-  const tbody = document.getElementById('sumPerformBody');
-  const empty = document.getElementById('sumPerformEmpty');
-
-  const qualifyingOps = dataOpt.filter(o=>{
-    const raw = o['SISA WAKTU PENETAPAN (BULAN)'];
-    if(raw===undefined || raw===null || String(raw).trim()==='') return false;
-    const n = Number(raw);
-    if(isNaN(n) || n < 0 || n > 24) return false;
-    const statusKontrak = String(o['STATUS KONTRAK']||'').trim().toUpperCase();
-    return statusKontrak === 'KONTRAK';
-  });
-  if(qualifyingOps.length===0){
-    tbody.innerHTML='';
-    empty.style.display='block';
-    empty.textContent='Tidak ada operator berstatus KONTRAK dengan sisa penetapan 0-24 bulan.';
-    return;
-  }
-
-  tbody.innerHTML='';
-  empty.style.display='block';
-  empty.textContent='Memuat data historis...';
-
-  try{
-    if(!bestPerformanceCache){
-      bestPerformanceCache = await gasGet('getBestPerformance');
-    }
-    const byNoAbsen = {};
-    bestPerformanceCache.forEach(r=>{ byNoAbsen[r['NO. ABSEN']] = r; });
-
-    const rows = qualifyingOps.map(op=>{
-      const perf = byNoAbsen[op['NIP']];
-      const sisaBulan = Number(op['SISA WAKTU PENETAPAN (BULAN)']);
-      const effVal = perf ? Number(perf['EFF']) : null;
-      const currentLine = getCurrentLineForOperator(op['NIP']);
-      const lineToShow = currentLine || (perf ? perf['LINE'] : '') || '-';
-      const capacity100 = perf ? lookupSmv(perf['STYLE'], perf['PROSES']) : 0;
-      const levelSkillVal = perf ? Number(perf['LEVEL SKILL']) : null;
-      return { op, perf, sisaBulan, effVal, lineToShow, capacity100, levelSkillVal };
-    }).filter(r => r.perf);
-
-    rows.sort((a,b)=>{
-      if(a.sisaBulan !== b.sisaBulan) return a.sisaBulan - b.sisaBulan;
-      const la = (a.levelSkillVal===null || isNaN(a.levelSkillVal)) ? Infinity : a.levelSkillVal;
-      const lb = (b.levelSkillVal===null || isNaN(b.levelSkillVal)) ? Infinity : b.levelSkillVal;
-      if(la !== lb) return la - lb;
-      const ea = a.effVal===null ? -Infinity : a.effVal;
-      const eb = b.effVal===null ? -Infinity : b.effVal;
-      return ea - eb;
-    });
-
-    if(rows.length===0){
-      tbody.innerHTML='';
-      empty.style.display='block';
-      empty.textContent='Tidak ada operator berstatus KONTRAK dengan sisa penetapan 0-24 bulan yang punya data historis.';
-      return;
-    }
-
-    empty.style.display='none';
-    tbody.innerHTML = rows.map(({op, perf, effVal, lineToShow, capacity100})=>`
-        <tr data-noabsen="${op['NIP']}" data-nama="${(op['NAMA']||'').replace(/"/g,'&quot;')}">
-          <td data-label="No. Absen">${op['NIP']}</td>
-          <td data-label="Nama">${op['NAMA']}</td>
-          <td data-label="Line">${lineToShow}</td>
-          <td data-label="Sisa Penetapan (Bulan)">${op['SISA WAKTU PENETAPAN (BULAN)']}</td>
-          <td data-label="Rata-rata">${perf && perf['RATA-RATA']!=='' && !isNaN(Number(perf['RATA-RATA'])) ? Math.round(Number(perf['RATA-RATA'])) : '-'}</td>
-          <td data-label="Capacity 100% (SMV)">${capacity100 ? capacity100 : '-'}</td>
-          <td data-label="EFF Terbaik">${perf ? `<span class="eff-pill ${effClass(effVal)}">${effVal.toFixed(2)}%</span>` : '-'}</td>
-          <td data-label="Level Skill">${perf ? perf['LEVEL SKILL'] : '-'}</td>
-          <td data-label="Tanggal">${perf ? fmtDate(perf['TANGGAL']) : '-'}</td>
-          <td data-label="Style">${perf ? perf['STYLE'] : '-'}</td>
-          <td data-label="Proses">${perf ? perf['PROSES'] : '-'}</td>
-        </tr>
-      `).join('');
-  }catch(e){
-    empty.style.display='block';
-    empty.textContent='Gagal memuat data historis: '+e.message;
-  }
-}
-
-function renderTrendChart(containerId, series, dates){
-  const width=680, height=260, padding={left:44,right:20,top:16,bottom:36};
-  const plotW = width - padding.left - padding.right;
-  const plotH = height - padding.top - padding.bottom;
-  const allVals = series.flatMap(s=>s.values.filter(v=>v!==null));
-  const maxVal = allVals.length ? Math.max(100, ...allVals) * 1.05 : 100;
-
-  function x(i){ return padding.left + (dates.length<=1 ? plotW/2 : (i/(dates.length-1))*plotW); }
-  function y(v){ return padding.top + plotH - (v/maxVal)*plotH; }
-
-  let svg = `<svg width="100%" viewBox="0 0 ${width} ${height}" style="max-width:${width}px;">`;
-  svg += `<line x1="${padding.left}" y1="${padding.top}" x2="${padding.left}" y2="${height-padding.bottom}" stroke="var(--border)"/>`;
-  svg += `<line x1="${padding.left}" y1="${height-padding.bottom}" x2="${width-padding.right}" y2="${height-padding.bottom}" stroke="var(--border)"/>`;
-
-  dates.forEach((d,i)=>{
-    if(dates.length>10 && i%2!==0) return; // biar tidak terlalu padat kalau rentangnya panjang
-    svg += `<text x="${x(i)}" y="${height-padding.bottom+16}" font-size="9" fill="var(--text-dim)" text-anchor="middle">${fmtDate(d).slice(0,5)}</text>`;
-  });
-  const yStep = maxVal>150 ? 50 : 25;
-  for(let v=0; v<=maxVal; v+=yStep){
-    svg += `<text x="${padding.left-6}" y="${y(v)+3}" font-size="9" fill="var(--text-dim)" text-anchor="end">${v}</text>`;
-    svg += `<line x1="${padding.left}" y1="${y(v)}" x2="${width-padding.right}" y2="${y(v)}" stroke="var(--border)" stroke-dasharray="2,3"/>`;
-  }
-
-  series.forEach(s=>{
-    let path='';
-    s.values.forEach((v,i)=>{
-      if(v===null) return;
-      path += (path===''?'M':'L') + x(i).toFixed(1) + ' ' + y(v).toFixed(1) + ' ';
-    });
-    if(path) svg += `<path d="${path}" fill="none" stroke="${s.color}" stroke-width="2.5"/>`;
-    s.values.forEach((v,i)=>{
-      if(v===null) return;
-      svg += `<circle cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="3.5" fill="${s.color}"/>`;
-    });
-  });
-  svg += `</svg>`;
-  document.getElementById(containerId).innerHTML = svg || '<div class="hint">Tidak ada data untuk ditampilkan.</div>';
-}
-
-let trendOperatorMS = null;
-let trendOperatorMSInited = false;
-let pemanggilanChecklist = {}; // key: "tanggal||noAbsen||line||proses" -> "checked" | "printed"
-let lastDetailTableData = { dateStr: null, items: [] };
-
-async function renderOperatorTrend(){
-  const fromDate = document.getElementById('trendFromDate').value;
-  const toDate = document.getElementById('trendToDate').value;
-  const msg = document.getElementById('trendMsg');
-  const chartArea = document.getElementById('trendChart');
-  const summaryArea = document.getElementById('trendSummaryArea');
-
-  const selectedOptions = trendOperatorMS ? trendOperatorMS.getSelected() : [];
-  const nips = selectedOptions.map(s=> s.split(' - ')[0].trim()).filter(Boolean);
-
-  if(!nips.length || !fromDate || !toDate){
-    msg.textContent = 'Pilih minimal satu operator dan rentang tanggal dulu.';
-    return;
-  }
-  msg.textContent = 'Memuat dari DATA LOOKER...';
-  chartArea.innerHTML=''; summaryArea.innerHTML='';
-
-  let rows;
-  try{
-    rows = await gasGet('getHistoricalByDateRange&start=' + encodeURIComponent(fromDate) + '&end=' + encodeURIComponent(toDate));
-  }catch(e){
-    msg.textContent = 'Gagal memuat: '+e.message;
-    return;
-  }
-
-  const dates=[];
-  let cur = new Date(fromDate);
-  const end = new Date(toDate);
-  while(cur<=end){ dates.push(cur.toISOString().slice(0,10)); cur.setDate(cur.getDate()+1); }
-
-  const colors=['#4d9fff','#3ecf8e','#e0a72e','#e0554e','#a78bfa','#f472b6'];
-  const seriesData=[];
-  const summaryRows=[];
-
-  nips.forEach((nip,idx)=>{
-    const opRows = rows.filter(r=>r['NO. ABSEN']===nip);
-    const nama = opRows.length ? opRows[0]['NAMA'] : nip;
-
-    const byDate={};
-    opRows.forEach(r=>{
-      const eff = Number(r['EFF']);
-      if(isNaN(eff)) return;
-      byDate[r['TANGGAL']] = byDate[r['TANGGAL']]||[];
-      byDate[r['TANGGAL']].push(eff);
-    });
-    const values = dates.map(d=>{
-      if(!byDate[d]) return null;
-      const arr=byDate[d];
-      return arr.reduce((a,b)=>a+b,0)/arr.length;
-    });
-    seriesData.push({ label:`${nama} (${nip})`, color:colors[idx%colors.length], values });
-
-    const validPoints = values.map((v,i)=>({v,i})).filter(p=>p.v!==null);
-    let kenaikanText = 'Tidak ada data pada rentang ini';
-    let effAwal=null, effAkhir=null;
-    if(validPoints.length>=1){
-      effAwal = validPoints[0].v;
-      effAkhir = validPoints[validPoints.length-1].v;
-      if(validPoints.length>=2){
-        if(effAwal===0){
-          kenaikanText = `+${(effAkhir-effAwal).toFixed(1)} poin (EFF awal 0%, tidak bisa dihitung dalam %)`;
-        }else{
-          const pct = ((effAkhir-effAwal)/effAwal*100);
-          kenaikanText = `${pct>=0?'+':''}${pct.toFixed(1)}%`;
-        }
-      }else{
-        kenaikanText = 'Cuma ada 1 titik data pada rentang ini, tren tidak bisa dihitung';
-      }
-    }
-    summaryRows.push({ nip, nama, effAwal, effAkhir, kenaikanText });
-  });
-
-  renderTrendChart('trendChart', seriesData, dates);
-
-  summaryArea.innerHTML = `
-    <table style="width:100%;border-collapse:collapse;font-size:12.5px;margin-top:12px;">
-      <thead><tr style="background:var(--panel2);">
-        <th style="padding:6px 8px;text-align:left;">No. Absen</th>
-        <th style="padding:6px 8px;text-align:left;">Nama</th>
-        <th style="padding:6px 8px;text-align:center;">EFF Awal</th>
-        <th style="padding:6px 8px;text-align:center;">EFF Akhir</th>
-        <th style="padding:6px 8px;text-align:left;">Kenaikan</th>
-      </tr></thead>
-      <tbody>
-        ${summaryRows.map((s,idx)=>`
-          <tr>
-            <td style="padding:6px 8px;border-bottom:1px solid var(--border);">
-              <span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${colors[idx%colors.length]};margin-right:6px;"></span>
-              ${s.nip}
-            </td>
-            <td style="padding:6px 8px;border-bottom:1px solid var(--border);">${s.nama}</td>
-            <td style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:center;">${s.effAwal!==null?s.effAwal.toFixed(1)+'%':'-'}</td>
-            <td style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:center;">${s.effAkhir!==null?s.effAkhir.toFixed(1)+'%':'-'}</td>
-            <td style="padding:6px 8px;border-bottom:1px solid var(--border);">${s.kenaikanText}</td>
-          </tr>
-        `).join('')}
-      </tbody>
-    </table>
-  `;
-  msg.textContent = `${rows.length} baris ditemukan pada rentang ${fmtDate(fromDate)} - ${fmtDate(toDate)}.`;
-}
-
-async function renderPemanggilanOptSummary(){
-  const msg = document.getElementById('sumPemanggilanMsg');
-  const tbody = document.getElementById('sumPemanggilanBody');
-  const empty = document.getElementById('sumPemanggilanEmpty');
-  msg.textContent = 'Memuat dari sheet Pemanggilan OPT...';
-
-  let rows;
-  try{
-    rows = await gasGet('getPemanggilanOptSummary');
-  }catch(e){
-    msg.textContent = 'Gagal memuat: ' + e.message;
-    tbody.innerHTML = '';
-    empty.style.display = 'block';
-    empty.textContent = 'Gagal memuat data dari sheet Pemanggilan OPT.';
-    return;
-  }
-
-  rows.sort((a,b)=> b['TOTAL PEMANGGILAN'] - a['TOTAL PEMANGGILAN']);
-
-  if(rows.length===0){
-    tbody.innerHTML = '';
-    empty.style.display = 'block';
-    empty.textContent = 'Belum ada operator yang dipanggil 3 kali atau lebih.';
-    msg.textContent = '';
-    return;
-  }
-
-  empty.style.display = 'none';
-  tbody.innerHTML = rows.map(r=>`
-    <tr>
-      <td data-label="No. Absen">${r['NIP']}</td>
-      <td data-label="Nama">${r['NAMA']}</td>
-      <td data-label="Line">${r['LINE'] || '-'}</td>
-      <td data-label="Total Dipanggil"><span class="eff-pill eff-bad">${r['TOTAL PEMANGGILAN']}x</span></td>
-      <td data-label="Tanggal Terakhir">${r['TANGGAL'] ? fmtDate(r['TANGGAL']) : '-'}</td>
-    </tr>
-  `).join('');
-  msg.textContent = `${rows.length} operator ditemukan.`;
-}
-document.getElementById('sumPemanggilanRefreshBtn').addEventListener('click', renderPemanggilanOptSummary);
-
-function renderSummaryTab(){
-  renderSummarySection1();
-  renderSummarySection4();
-  renderPemanggilanOptSummary();
-  if(!trendOperatorMSInited && dataOpt.length){
-    const operatorOptions = dataOpt.map(o=> `${o['NIP']} - ${o['NAMA']}`).sort();
-    trendOperatorMS = createMultiSelect('trendOperatorMS', 'Operator', operatorOptions);
-    trendOperatorMSInited = true;
-  }
-}
 
 /* ---------- Tabs ---------- */
 /* ---------- Komponen multi-select checklist (dipakai untuk tab Histori) ---------- */
@@ -5060,7 +4217,6 @@ function switchTab(tabName){
   document.getElementById('tab-'+tabName).style.display='block';
   if(tabName==='assignment') renderAssignmentTable();
   if(tabName==='kapasitas') renderKapasitasTable();
-  if(tabName==='summary') renderSummaryTab();
   if(tabName==='histori') initHistTab();
   if(tabName==='wip') initWipTab();
   if(tabName==='skill') initSkillTab();
@@ -6440,40 +5596,6 @@ document.getElementById('assignLineFilter').addEventListener('change', renderAss
 document.getElementById('kapDate').addEventListener('change', renderKapasitasTable);
 document.getElementById('kapLine').addEventListener('change', renderKapasitasTable);
 document.getElementById('kapSearch').addEventListener('input', renderKapasitasTable);
-document.getElementById('sumSkillShowBtn').addEventListener('click', renderSummarySection2);
-document.getElementById('sumHistShowBtn').addEventListener('click', renderSection3And5);
-document.getElementById('sumHistLineFilter').addEventListener('change', refilterSection3And5ByLine);
-document.getElementById('printKesimpulanBtn').addEventListener('click', cetakKesimpulanKeSheet);
-document.getElementById('centangSemuaBtn').addEventListener('click', ()=>{
-  document.querySelectorAll('#sumBelajarBisaArea .pemanggilan-check').forEach(cb=>{
-    cb.checked = true;
-    pemanggilanChecklist[cb.getAttribute('data-key')] = 'checked';
-  });
-  storeSet('kap_pemanggilanChecklist', pemanggilanChecklist, true);
-});
-document.getElementById('kosongkanSemuaBtn').addEventListener('click', ()=>{
-  document.querySelectorAll('#sumBelajarBisaArea .pemanggilan-check').forEach(cb=>{
-    cb.checked = false;
-    delete pemanggilanChecklist[cb.getAttribute('data-key')];
-  });
-  storeSet('kap_pemanggilanChecklist', pemanggilanChecklist, true);
-});
-document.getElementById('trendShowBtn').addEventListener('click', renderOperatorTrend);
-document.getElementById('sumRefreshBtn').addEventListener('click', async ()=>{
-  const msg = document.getElementById('sumRefreshMsg');
-  msg.textContent = 'Memuat ulang...';
-  try{
-    await pullExistingData();
-    excludePendingDeletes();
-    bestPerformanceCache = null;
-    historicalByDateCache = { date: null, rows: null };
-    renderSummaryTab();
-    msg.textContent = 'Terbaru per ' + new Date().toLocaleTimeString('id-ID');
-  }catch(e){
-    msg.textContent = 'Gagal memuat ulang: ' + e.message;
-  }
-});
-
 document.getElementById('toggleCopyPanelBtn').addEventListener('click', ()=>{
   const panel = document.getElementById('copyPanel');
   document.getElementById('copyFromDisplay').value = fmtDate(document.getElementById('assignDate').value);
@@ -6540,21 +5662,19 @@ async function init(){
   kapasitas = (await storeGet('kap_kapasitas', true)) || [];
   pendingDeleteAssign = (await storeGet('kap_pendingDeleteAssign', true)) || [];
   pendingDeleteKap = (await storeGet('kap_pendingDeleteKap', true)) || [];
-  pemanggilanChecklist = (await storeGet('kap_pemanggilanChecklist', true)) || {};
 
   const uiState = await loadUiState();
   applyUiStateValues(uiState);
 
   renderAssignmentTable();
   renderKapasitasTable();
-  switchTab(uiState && uiState.activeTab ? uiState.activeTab : 'kapasitas');
+  switchTab(uiState && uiState.activeTab && uiState.activeTab !== 'summary' ? uiState.activeTab : 'kapasitas');
 
   if(config.gasUrl){
     await Promise.all([ refreshReferenceData(), pullExistingData() ]);
     excludePendingDeletes();
     renderAssignmentTable();
     renderKapasitasTable();
-    if(getActiveTab()==='summary') renderSummaryTab();
     if(pendingDeleteAssign.length || pendingDeleteKap.length){
       syncNow();
     }
@@ -6562,31 +5682,6 @@ async function init(){
 
   setInterval(()=>{ if(config.gasUrl) syncNow(); }, 5*60*1000);
 }
-/* ---------- Panel bisa dilipat (accordion) khusus tab Summary ---------- */
-function initCollapsiblePanels(){
-  document.querySelectorAll('#tab-summary > .panel').forEach(panel=>{
-    const title = panel.querySelector('.panel-title');
-    if(!title) return;
-    title.classList.add('collapsible');
-
-    const icon = document.createElement('span');
-    icon.className = 'panel-toggle-icon';
-    icon.textContent = '▶';
-    title.appendChild(icon);
-
-    const contentEls = [...panel.children].filter(el=> el !== title);
-    contentEls.forEach(el=> el.style.display = 'none'); // default tertutup
-
-    title.addEventListener('click', ()=>{
-      const willOpen = !icon.classList.contains('open');
-      icon.classList.toggle('open', willOpen);
-      icon.textContent = willOpen ? '▼' : '▶';
-      contentEls.forEach(el=> el.style.display = willOpen ? '' : 'none');
-    });
-  });
-}
-initCollapsiblePanels();
-
 init();
 </script>
 </body>
