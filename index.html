@@ -524,7 +524,11 @@
       <div class="panel-body">
         <div class="row" style="margin-bottom:18px;">
           <div class="field" style="min-width:220px;" id="evalProsesMS"></div>
-          <div class="field"><label>&nbsp;</label><button id="evalProsesApplyBtn" class="secondary">Terapkan Filter Proses</button></div>
+          <div class="field" style="min-width:180px;" id="evalSpvMS"></div>
+          <div class="field" style="min-width:200px;" id="evalCpMS"></div>
+          <div class="field" style="min-width:180px;" id="evalLabelMS"></div>
+          <div class="field"><label>&nbsp;</label><label style="display:flex;align-items:center;gap:6px;white-space:nowrap;"><input type="checkbox" id="evalBahasOnly"> Dibahas bulan ini (BAHAS)</label></div>
+          <div class="field"><label>&nbsp;</label><button id="evalProsesApplyBtn" class="secondary">Terapkan Filter</button></div>
         </div>
         <div style="display:grid;grid-template-columns:repeat(5,1fr);">
           <div style="padding-right:20px;">
@@ -615,6 +619,7 @@
               <th>EFF Terbaik</th><th>Status Efisiensi</th>
               <th>% Absensi (klik untuk detail)</th><th>Status Absensi</th>
               <th>% Repair (kum. 3 bln)</th><th>Status Repair</th>
+              <th>CAREER PATH</th><th>LEVEL (Target)</th><th>LABELING</th><th>LINE (CP)</th><th>SPV</th>
             </tr></thead>
             <tbody id="evalBagian2Body"></tbody>
           </table>
@@ -3194,6 +3199,32 @@ document.getElementById('skillShowBtn').addEventListener('click', renderSkillTab
 let evalRawRows = null; // cache mentah dari DATA LOOKER, 3 bulan terakhir
 let evalBestByOperator = []; // 1 baris terbaik (EFF tertinggi) per operator
 let evalProsesMS = null;
+let evalCareerByNip = null;   // Map NIP -> baris sheet Career Path, dimuat sekali
+let evalSpvMS = null, evalCpMS = null, evalLabelMS = null, evalCareerFiltersInited = false;
+function cpKey(nip){ return String(nip==null?'':nip).trim().toUpperCase(); }
+function cpOf(r){ return (evalCareerByNip && evalCareerByNip.get(cpKey(r.noAbsen))) || null; }
+function cpCellsHtml(r){
+  const c = cpOf(r);
+  const v = (x)=> (x===undefined || x===null || String(x)==='') ? '-' : rdEsc(String(x));
+  if(evalCareerByNip===null) return '<td data-label="CAREER PATH" colspan="5"><span class="hint">⏳ memuat</span></td>';
+  return `<td data-label="CAREER PATH">${c?v(c.careerPath):'-'}</td><td data-label="LEVEL (Target)">${c?v(c.level):'-'}</td><td data-label="LABELING">${c?v(c.labeling):'-'}</td><td data-label="LINE (CP)">${c?v(c.line):'-'}</td><td data-label="SPV">${c?v(c.spv):'-'}</td>`;
+}
+async function loadCareerPath(){
+  try{
+    const rows = await queuedFetch(()=> gasGet('getCareerPath'));
+    evalCareerByNip = new Map((rows||[]).map(x=>[cpKey(x.nip), x]));
+  }catch(e){
+    evalCareerByNip = new Map();   // gagal -> kolom tampil "-", tab tetap jalan
+    const m = document.getElementById('evalMsg'); if(m) m.textContent += ' | Career Path gagal dimuat: ' + e.message + ' (pastikan Code.gs terbaru sudah di-deploy)';
+  }
+  if(!evalCareerFiltersInited){
+    const uniq = (f)=> [...new Set([...evalCareerByNip.values()].map(f).map(x=>String(x==null?'':x).trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'id',{numeric:true}));
+    evalSpvMS = createMultiSelect('evalSpvMS','SPV', uniq(x=>x.spv));
+    evalCpMS = createMultiSelect('evalCpMS','Career Path', uniq(x=>x.careerPath));
+    evalLabelMS = createMultiSelect('evalLabelMS','Labeling', uniq(x=>x.labeling));
+    evalCareerFiltersInited = true;
+  }
+}
 let evalProsesMSInited = false;
 
 
@@ -3350,6 +3381,10 @@ async function initEvaluasiTab(){
     await loadAttendanceSummary();
     renderEvaluasiBagian2And3();
   }
+  if(evalCareerByNip === null){
+    await loadCareerPath();
+    renderEvaluasiBagian2And3();
+  }
   if(!evalProsesMSInited){
     const prosesSet = new Set((evalRawRows||[]).map(r=>r['PROSES']).filter(Boolean));
     evalProsesMS = createMultiSelect('evalProsesMS', 'Proses', [...prosesSet].sort());
@@ -3449,7 +3484,11 @@ function getEvalActiveFilters(){
     skill: getChecked('eval-filter-skill'),
     eff: getChecked('eval-filter-eff'),
     absensi: getChecked('eval-filter-absensi'),
-    repair: getChecked('eval-filter-repair')
+    repair: getChecked('eval-filter-repair'),
+    spv: evalSpvMS ? evalSpvMS.getSelected() : [],
+    careerPath: evalCpMS ? evalCpMS.getSelected() : [],
+    labeling: evalLabelMS ? evalLabelMS.getSelected() : [],
+    bahasOnly: !!(document.getElementById('evalBahasOnly') && document.getElementById('evalBahasOnly').checked)
   };
 }
 
@@ -3465,6 +3504,14 @@ function renderEvaluasiBagian2And3(){
     if(filters.absensi.length < 3 && !filters.absensi.includes(r.statusAbsensi)) return false;
     // Sama seperti Absensi: operator tanpa data repair tetap tampil selama ketiga centang Repair masih lengkap
     if(filters.repair.length < 3 && !filters.repair.includes(r.statusRepair)) return false;
+    if(filters.spv.length || filters.careerPath.length || filters.labeling.length || filters.bahasOnly){
+      const c = cpOf(r);
+      if(!c) return false;   // operator tanpa baris Career Path tidak lolos filter Career Path
+      if(filters.spv.length && !filters.spv.includes(String(c.spv||'').trim())) return false;
+      if(filters.careerPath.length && !filters.careerPath.includes(String(c.careerPath||'').trim())) return false;
+      if(filters.labeling.length && !filters.labeling.includes(String(c.labeling||'').trim())) return false;
+      if(filters.bahasOnly && !c.bahas) return false;
+    }
     return true;
   });
 
@@ -3516,8 +3563,9 @@ function renderEvaluasiBagian2And3(){
       <td data-label="Status Absensi">${r.statusAbsensi===null && attLoading ? loadingHtml : statusBadgeHtml(r.statusAbsensi)}</td>
       <td data-label="% Repair" title="${rdEsc(r.repairCount == null ? 'Belum ada data repair dalam 3 bulan terakhir' : (repairTip(r.repairCount, r.repairTotal, r.pctRepair) + `, kumulatif 3 bulan terakhir (${r.repairHari} hari berdata repair, semua proses)`))}">${r.pctRepair===null ? '-' : `<span class="eff-pill ${statusEffClass(r.statusRepair)}">${r.pctRepair.toFixed(2)}%</span>`}</td>
       <td data-label="Status Repair">${statusBadgeHtml(r.statusRepair)}</td>
+      ${cpCellsHtml(r)}
     </tr>
-  `).join('') : `<tr><td colspan="17" style="text-align:center;color:var(--text-dim);padding:16px;">Tidak ada operator yang cocok dengan filter ini.</td></tr>`;
+  `).join('') : `<tr><td colspan="22" style="text-align:center;color:var(--text-dim);padding:16px;">Tidak ada operator yang cocok dengan filter ini.</td></tr>`;
 
   tbody.querySelectorAll('.absensi-detail-trigger').forEach(el=>{
     el.addEventListener('click', ()=> openAttendanceDetailModal(el.getAttribute('data-nip')));
