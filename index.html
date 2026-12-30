@@ -3811,6 +3811,10 @@ function outputTagHtml(avg, outDays, sharedDays, scopeNote){
     : '';
   return `<span class="rd-tag" style="color:var(--text);font-weight:600;" title="Output rata-rata per hari ${scopeNote} (${outDays} hari punya data output)">Output ${Math.round(avg)}/hari</span>${shared}`;
 }
+function mpTagHtml(avg, scopeNote){
+  if(avg===null || avg===undefined) return '<span class="rd-tag" title="Tidak ada data MP untuk hari-hari ini">MP -</span>';
+  return `<span class="rd-tag" style="color:var(--text);font-weight:600;" title="MP rata-rata per hari ${scopeNote}">MP ${Math.round(avg*10)/10}</span>`;
+}
 /* ---------- Konstruksi style (dipakai Running Days & Histori Line) ---------- */
 function constructionDetailsHtml(construction, columns){
   if(!columns || !columns.length) return '';
@@ -4030,7 +4034,7 @@ function renderRunningDays(){
           <div class="rd-days">${s.totalDays}<small>hari berjalan</small></div>
           <div class="rd-sub">${s.daysInMonth} hari di bulan ini · total style ini di line ini bulan ini: <b>${totalByGroup[s.group]} hari</b></div>
           <div class="rd-range">${fmtDate(s.start)} → ${fmtDate(s.end)}${startedBefore ? ' <i>(mulai sebelum bulan ini)</i>' : ''}</div>
-          <div class="rd-meta">${effHtml}${outputTagHtml(s.avgOutput, s.outputDays, s.outputSharedDays, 'dari hari-hari segmen ini di bulan ini')}${jenisTag}${adiraTag}</div>
+          <div class="rd-meta">${effHtml}${outputTagHtml(s.avgOutput, s.outputDays, s.outputSharedDays, 'dari hari-hari segmen ini di bulan ini')}${mpTagHtml(s.avgMp, 'dari hari-hari segmen ini di bulan ini')}${jenisTag}${adiraTag}</div>
           ${constructionDetailsHtml(s.construction, rdData.constructionColumns)}
         </div>`;
     }).join('');
@@ -4212,15 +4216,16 @@ function renderLineHistory(){
       let refSeg = null;
       s.segments.forEach(sg=>{ if(sg.avgEff!==null && (refSeg===null || sg.avgEff > refSeg.avgEff)) refSeg = sg; });
       if(!refSeg) s.segments.forEach(sg=>{ if(refSeg===null || sg.days > refSeg.days) refSeg = sg; });
-      const outHtml = refSeg ? outputTagHtml(refSeg.avgOutput, refSeg.outputDays, refSeg.outputSharedDays, 'dari segmen yang sama dengan EFF maks') : '';
+      const outHtml = refSeg ? outputTagHtml(refSeg.avgOutput, refSeg.outputDays, refSeg.outputSharedDays, 'dari segmen yang sama dengan EFF maks') + mpTagHtml(refSeg.avgMp, 'dari segmen yang sama dengan EFF maks') : '';
       const jenisTag = s.jenis ? `<span class="rd-tag">${rdEsc(s.jenis)}</span>` : '';
       const adiraTag = s.adira ? `<span class="rd-tag">${rdEsc(s.adira)}</span>` : '';
       const segRows = s.segments.map(sg=>{
         const sgEff = sg.avgEff===null ? 'EFF -' : `EFF ${sg.avgEff.toFixed(1)}%`;
         const sgOut = (sg.avgOutput===null || sg.avgOutput===undefined) ? 'Output -'
           : `Output ${Math.round(sg.avgOutput)}/hari` + (sg.outputSharedDays>0 ? ' (output line gabungan)' : '');
+        const sgMp = (sg.avgMp===null || sg.avgMp===undefined) ? 'MP -' : `MP ${Math.round(sg.avgMp*10)/10}`;
         const live = (sg.active && lineActive) ? ' <span class="rd-now live">● Berjalan</span>' : '';
-        return `<div class="lh-seg"><span>${fmtDate(sg.start)} → ${fmtDate(sg.end)}</span><span><b>${sg.days}</b> hari</span><span>${sgEff}</span><span>${sgOut}</span>${live}</div>`;
+        return `<div class="lh-seg"><span>${fmtDate(sg.start)} → ${fmtDate(sg.end)}</span><span><b>${sg.days}</b> hari</span><span>${sgEff}</span><span>${sgOut}</span><span>${sgMp}</span>${live}</div>`;
       }).join('');
       return `
         <div class="rd-card" style="border-top-color:${color};" ${variantNote ? `title="${rdEsc(variantNote)}"` : ''}>
@@ -4330,17 +4335,18 @@ function renderLhQuarter(selLines, selStyles, orderedLines, colorOf){
       <td title="${rdEsc(q.variants.length>1 ? 'Varian nama: '+q.variants.join(' / ') : '')}"><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:${colorOf[q.group]||'#4d9fff'};margin-right:6px;"></span>${rdEsc(q.group)}</td>
       <td>${fmtDate(q.firstDate)} → ${fmtDate(q.lastDate)}</td>
       <td style="text-align:center;">${q.days}</td>
-      <td style="text-align:center;">${q.maxMp===null?'-':q.maxMp}</td>
-      <td style="text-align:center;">${lhOutText(q.maxOutput)}</td>
       <td style="text-align:center;">${q.maxEff===null?'-':`<span class="eff-pill ${effClass(q.maxEff)}">${q.maxEff.toFixed(1)}%</span>`}</td>
+      <td style="text-align:center;">${lhOutText(q.maxOutput)}</td>
+      <td style="text-align:center;">${q.maxMp===null||q.maxMp===undefined?'-':q.maxMp}</td>
+      <td style="text-align:center;">${q.bestDate ? fmtDate(q.bestDate) : '-'}</td>
     </tr>`).join('')).join('');
     body = `<div style="margin:10px 0 4px;font-weight:600;font-size:12.5px;">Linimasa order per line (${rangeQ ? fmtDate(rs)+' → '+fmtDate(re) : rdEsc(lhQuarterSel)})</div>
       <div style="position:relative;height:16px;margin-left:62px;">${ticks}</div>${gantt}
       <div style="margin:14px 0 4px;font-weight:600;font-size:12.5px;">Order per line di ${rdEsc(lhQuarterSel)}</div>
-      <div style="overflow-x:auto;"><table class="cs-table"><thead><tr><th>Line</th><th>Order (Grup Order)</th><th>Dijalankan</th><th style="text-align:center;">Hari</th><th style="text-align:center;">MP maks</th><th style="text-align:center;">Output maks (AVG OUTPUT)</th><th style="text-align:center;">EFF maks</th></tr></thead><tbody>${rows}</tbody></table></div>
-      <div class="cs-note">Nilai MP, Output, dan EFF adalah yang <b>tertinggi dari semua hari</b> order itu di quarter tersebut (bukan rata-rata). EFF harian sebuah order = rata-rata baris hari itu; output dan MP harian = yang tertinggi. Order yang berjalan lintas quarter muncul di kedua quarter, dengan angka dari bagian quarter masing-masing. Mengikuti filter Line dan Style di atas.</div>`;
+      <div style="overflow-x:auto;"><table class="cs-table"><thead><tr><th>Line</th><th>Order (Grup Order)</th><th>Dijalankan</th><th style="text-align:center;">Hari</th><th style="text-align:center;">EFF maks</th><th style="text-align:center;">Output (hari itu)</th><th style="text-align:center;">MP (hari itu)</th><th style="text-align:center;">Tanggal EFF maks</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <div class="cs-note">Satu angka terbaik per order, sama seperti kartu: EFF maks = <b>hari dengan EFF tertinggi</b> order itu di quarter tersebut, dan Output serta MP diambil dari <b>hari yang sama</b> (bukan maksimum terpisah). EFF harian sebuah order = rata-rata baris hari itu; output dan MP harian = yang tertinggi di hari itu. Order yang berjalan lintas quarter muncul di kedua quarter, dengan angka dari bagian quarter masing-masing. Mengikuti filter Line dan Style di atas.</div>`;
   }
-  box.innerHTML = `<details class="cs-panel" ontoggle="lhQuarterOpen=this.open"${lhQuarterOpen ? ' open' : ''}><summary>Histori style per quarter per line: order yang dijalankan beserta MP, output, dan EFF tertinggi</summary>
+  box.innerHTML = `<details class="cs-panel" ontoggle="lhQuarterOpen=this.open"${lhQuarterOpen ? ' open' : ''}><summary>Histori style per quarter per line: order yang dijalankan beserta EFF terbaik, output, dan MP</summary>
     <div class="row" style="margin:8px 0 0;"><div class="field" style="min-width:160px;"><label>Quarter</label><select id="lhQuarterSelect" onchange="lhQuarterSel=this.value;renderLineHistory();">${opts}</select></div></div>
     ${body}</details>`;
 }
