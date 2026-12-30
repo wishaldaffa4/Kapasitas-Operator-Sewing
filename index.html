@@ -4149,7 +4149,7 @@ function renderLineHistory(){
   [...allGroups].sort((a,b)=> a.localeCompare(b,'id')).forEach((g,i)=>{ colorOf[g] = RD_PALETTE[i % RD_PALETTE.length]; });
 
   document.getElementById('lhSubtitle').textContent =
-    `Data di sheet: ${lhData.firstDateAll ? fmtDate(lhData.firstDateAll) : '-'} s/d ${lhData.lastDateAll ? fmtDate(lhData.lastDateAll) : '-'} · umur line dihitung dari tanggal data pertama line itu sampai hari ini. Line dianggap aktif kalau tidak lebih dari 1 hari produksi tanpa data (hari ketika semua line kosong dianggap libur). Style yang total harinya di sebuah line ${LH_MIN_STYLE_DAYS} hari atau kurang disembunyikan, kecuali yang sedang berjalan${hiddenCount ? ` (${hiddenCount} tersembunyi)` : ''}.`
+    `Data di sheet: ${lhData.firstDateAll ? fmtDate(lhData.firstDateAll) : '-'} s/d ${lhData.lastDateAll ? fmtDate(lhData.lastDateAll) : '-'} · umur line dihitung dari tanggal data pertama line itu sampai hari ini. Line dianggap aktif kalau tidak lebih dari 1 hari produksi tanpa data (hari ketika semua line kosong dianggap libur). Style yang total harinya di sebuah line ${LH_MIN_STYLE_DAYS} hari atau kurang disembunyikan, kecuali yang sedang berjalan${hiddenCount ? ` (${hiddenCount} tersembunyi)` : ''}. EFF di atas 110% diabaikan.`
     + (lhData.outputAvailable === false ? ' ⚠ Data output tidak terbaca: ' + lhData.outputError : '');
 
   const unmapped = lhData.unmappedStyles || [];
