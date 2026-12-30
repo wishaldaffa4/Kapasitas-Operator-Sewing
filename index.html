@@ -4222,12 +4222,13 @@ function renderLineHistory(){
       const jenisTag = s.jenis ? `<span class="rd-tag">${rdEsc(s.jenis)}</span>` : '';
       const adiraTag = s.adira ? `<span class="rd-tag">${rdEsc(s.adira)}</span>` : '';
       const segRows = s.segments.map(sg=>{
-        const sgEff = sg.avgEff===null ? 'EFF -' : `EFF ${sg.avgEff.toFixed(1)}%`;
-        const sgOut = (sg.avgOutput===null || sg.avgOutput===undefined) ? 'Output -'
-          : `Output ${Math.round(sg.avgOutput)}/hari` + (sg.outputSharedDays>0 ? ' (output line gabungan)' : '');
-        const sgMp = (sg.avgMp===null || sg.avgMp===undefined) ? 'MP -' : `MP ${Math.round(sg.avgMp*10)/10}`;
+        const sb = sg.best;
+        const sgEff = (!sb || sb.eff===null || sb.eff===undefined) ? 'EFF -' : `EFF maks ${sb.eff.toFixed(1)}%`;
+        const sgOut = (!sb || sb.out===null || sb.out===undefined) ? 'Output -' : `Output ${Math.round(sb.out)}`;
+        const sgMp = (!sb || sb.mp===null || sb.mp===undefined) ? 'MP -' : `MP ${sb.mp}`;
+        const sgDate = (sb && sb.date) ? ` <span title="Hari dengan EFF tertinggi di antara hari ber-MP paling sering di segmen ini (MP selisih 1 digabung)">(${fmtDate(sb.date)})</span>` : '';
         const live = (sg.active && lineActive) ? ' <span class="rd-now live">● Berjalan</span>' : '';
-        return `<div class="lh-seg"><span>${fmtDate(sg.start)} → ${fmtDate(sg.end)}</span><span><b>${sg.days}</b> hari</span><span>${sgEff}</span><span>${sgOut}</span><span>${sgMp}</span>${live}</div>`;
+        return `<div class="lh-seg"><span>${fmtDate(sg.start)} → ${fmtDate(sg.end)}</span><span><b>${sg.days}</b> hari</span><span>${sgEff}${sgDate}</span><span>${sgOut}</span><span>${sgMp}</span>${live}</div>`;
       }).join('');
       return `
         <div class="rd-card" style="border-top-color:${color};" ${variantNote ? `title="${rdEsc(variantNote)}"` : ''}>
